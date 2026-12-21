@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "framelang-ai"
+version = "0.1.0"
+description = "A declarative, model-agnostic language and deterministic runtime for steering, validating and repairing LLM outputs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "FrameLang contributors" }]
+keywords = ["llm", "ai", "orchestration", "verification", "structured-output", "model-agnostic", "dsl"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = []
+
+[project.optional-dependencies]
+transformers = ["torch>=2.2", "transformers>=4.45", "accelerate>=1.2.0"]
+demo = ["gradio>=5.0"]
+dev = ["pytest>=8.0", "build>=1.2", "twine>=5.0"]
+
+[project.scripts]
+framelang = "framelang.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/verdic28/framelang"
+Repository = "https://github.com/verdic28/framelang"
+Issues = "https://github.com/verdic28/framelang/issues"
+Changelog = "https://github.com/verdic28/framelang/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
