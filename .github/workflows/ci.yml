@@ -41,3 +41,19 @@ jobs:
       - run: python -m pip install build twine
       - run: python -m build
       - run: python -m twine check dist/*
+
+  mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install optional MCP server extra
+        run: python -m pip install -e ".[dev,mcp]"
+      - name: Run MCP helper tests
+        run: python -m pytest -q tests/test_mcp_tools.py
+      - name: Verify MCP server entry point and SDK integration
+        run: |
+          python -c "from framelang.mcp_server import build_server; server = build_server(); assert server is not None"
+          framelang-mcp --help

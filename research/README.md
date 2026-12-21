@@ -6,4 +6,4 @@ These scripts were authored for interactive notebook environments and depend on 
 
 The v10.1 patch reuses a saved v10.0 checkpoint and live model/tokenizer objects. A reproduction must therefore recover the original task definitions, baseline checkpoint, model revision, tokenizer, sampling settings, hidden graders, hardware and dependency versions. Merely running the patch file is not a fresh independent experiment.
 
-See [`../benchmarks/README.md`](../benchmarks/README.md) for evidence boundaries, results and remaining failures. Historical numbers belong to the supplied prototype audit—not to FrameLang package version 0.1.0.
+See [`../benchmarks/README.md`](../benchmarks/README.md) for evidence boundaries, results and remaining failures. Historical numbers belong to the supplied prototype audit—not to FrameLang package version 0.1.1.

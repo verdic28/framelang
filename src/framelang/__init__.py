@@ -8,7 +8,7 @@ from .validators import (
     ValidationReport, ValidatorRegistry,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = [
     "__version__", "parse_task", "TaskSpec", "BudgetSpec", "GenerationSpec",
     "OutputSpec", "RetrySpec", "FrameLangEngine", "RunResult", "AttemptResult",

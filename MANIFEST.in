@@ -9,3 +9,14 @@ recursive-include community *.md
 recursive-include platforms *.py *.md *.txt Dockerfile
 recursive-include .github *
 recursive-include tests *.py
+
+recursive-include .claude *.md
+recursive-include integrations *.md *.json
+recursive-include docs/integrations *.md
+include AGENTS.md CLAUDE.md
+
+prune build
+prune dist
+prune src/framelang_ai.egg-info
+prune .pytest_cache
+global-exclude __pycache__ *.py[cod] .DS_Store

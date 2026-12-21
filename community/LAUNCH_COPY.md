@@ -14,7 +14,7 @@ These are drafts, not a promise of reach or stars. Be transparent that you are t
 >
 > The base package has no mandatory model SDK dependencies. It currently includes a callable adapter, OpenAI-compatible HTTP adapter, Ollama adapter and an optional Hugging Face Transformers adapter. CPU-only tests run without a GPU or network.
 >
-> The repo also preserves my earlier Qwen3-8B prototype audit. Its v10.1 report records 9/12 hidden-grader passes on a 12-task, one-model-family evaluation. That is preliminary: the reported paired McNemar p-value versus the raw thinking baseline is 0.0625, the confidence interval is wide, three tasks still fail, and the new 0.1.0 package has not independently reproduced those results. The SQL example is a useful validator false-positive fix; it is not evidence of universal correctness.
+> The repo also preserves my earlier Qwen3-8B prototype audit. Its v10.1 report records 9/12 hidden-grader passes on a 12-task, one-model-family evaluation. That is preliminary: the reported paired McNemar p-value versus the raw thinking baseline is 0.0625, the confidence interval is wide, three tasks still fail, and the new 0.1.1 package has not independently reproduced those results. The SQL example is a useful validator false-positive fix; it is not evidence of universal correctness.
 >
 > I would particularly value independent adapter tests, adversarial validator tests and a larger matched-budget benchmark across model families. What would make this useful in your stack?
 

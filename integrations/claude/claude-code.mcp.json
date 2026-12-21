@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "framelang": {
+      "command": "framelang-mcp",
+      "args": ["--transport", "stdio"],
+      "env": {
+        "FRAMELANG_PROVIDER": "ollama",
+        "FRAMELANG_MODEL": "qwen3:1.7b",
+        "FRAMELANG_BASE_URL": "http://127.0.0.1:11434"
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 All v10.0 and v10.1 files in this directory and `assets/` were copied from the uploaded `framelang_v10_1_proof.zip`. The original v10.0 Kaggle script, v10.0 Colab script and v10.1 Kaggle re-certification script are preserved under `research/originals/`.
 
-The scripts and metrics are evidence supplied by the project author. The package build process did not independently rerun Qwen3-8B inference, recreate the Kaggle environment, or verify the hidden graders. The metrics should be attributed to the uploaded audit reports, not described as independently reproduced by FrameLang 0.1.0.
+The scripts and metrics are evidence supplied by the project author. The package build process did not independently rerun Qwen3-8B inference, recreate the Kaggle environment, or verify the hidden graders. The metrics should be attributed to the uploaded audit reports, not described as independently reproduced by FrameLang 0.1.1.
 
 ## v10.1 setup and task scope
 

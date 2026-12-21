@@ -9,7 +9,7 @@
 [![CI](https://github.com/verdic28/framelang/actions/workflows/ci.yml/badge.svg)](https://github.com/verdic28/framelang/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/CPU%20tests-56%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/CPU%20tests-65%20passing-brightgreen)](tests/)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
 
 </div>
@@ -20,9 +20,34 @@ FrameLang is a small declarative language plus a Python runtime that **steers th
 
 **Important precision:** FrameLang makes the *orchestration and acceptance rules* deterministic. It cannot make every LLM's token generation deterministic, force hidden reasoning to stop on every provider, or guarantee zero hallucinations. Provider-specific decoding controls remain adapter-specific.
 
+## Use it in plain English — no DSL knowledge required
+
+Connect this repository to your coding assistant, install the `framelang` Skill, or connect the optional MCP tools. Then write normally:
+
+> **Use FrameLang to make my existing AI model produce strict JSON for this API. Validate every required field, reject extra keys, and repair invalid responses up to three times. Keep my current model and show me the checks.**
+
+The assistant should translate the request into a FrameLang contract and run the checks. You do not have to write `.fl` syntax yourself. Start with the copyable [ChatGPT prompt](integrations/chatgpt/FRAMELANG_PROMPT.md) or the [Claude setup](docs/integrations/CLAUDE.md).
+
+| Assistant | Easiest setup | What it can do |
+|---|---|---|
+| Claude Code | Install `.claude/skills/framelang/SKILL.md`; optionally connect the local MCP server | Understand the request, create a contract, edit your app and call validators |
+| Claude Desktop / claude.ai | Connect the MCP server or upload the portable Skill ZIP | Use the natural-language workflow; MCP adds callable validation/model tools |
+| ChatGPT | Connect this public GitHub repository; optionally add the Streamable HTTP MCP server | Read relevant source/docs; MCP adds callable contract/output validation and configured model execution |
+| Codex / other agents | Use `AGENTS.md` or the portable Skill | Apply the same integration workflow in your codebase |
+
+**Two execution modes:** the assistant can generate an answer itself and ask FrameLang to validate it, or FrameLang can call a separately configured model such as Ollama or an OpenAI-compatible endpoint. FrameLang does not intercept ChatGPT/Claude's private token stream. See [`docs/integrations/README.md`](docs/integrations/README.md) for exact setup and security notes. The [portable Agent Skill](integrations/agent-skills/framelang/SKILL.md) is also available to install in skill-aware assistants.
+
 ---
 
 ## 30-second quickstart
+
+Install from this public repository (PyPI publication is a separate release step):
+
+```bash
+python -m pip install "framelang-ai @ git+https://github.com/verdic28/framelang.git"
+```
+
+To develop from a clone and run the included quickstart:
 
 ```bash
 python -m venv .venv
@@ -198,7 +223,7 @@ See [`docs/LANGUAGE_SPEC.md`](docs/LANGUAGE_SPEC.md) for grammar, field definiti
 
 ## The v10.0 → v10.1 research result
 
-The repository preserves the source scripts and raw artifacts you supplied in `research/originals/` and `benchmarks/results/`. The v10.1 report is an **historical prototype audit**, not a benchmark run of the new `0.1.0` package. It reports one Qwen3-8B setup, 12 tasks across five domains, FP16 sharded across two Kaggle T4 GPUs:
+The repository preserves the source scripts and raw artifacts you supplied in `research/originals/` and `benchmarks/results/`. The v10.1 report is an **historical prototype audit**, not a benchmark run of the new `0.1.1` package. It reports one Qwen3-8B setup, 12 tasks across five domains, FP16 sharded across two Kaggle T4 GPUs:
 
 ![FrameLang v10.1 progression audit](assets/v10_1_progression.png)
 
