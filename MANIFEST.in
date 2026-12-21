@@ -1,0 +1,11 @@
+include README.md LICENSE CHANGELOG.md CITATION.cff SECURITY.md CONTRIBUTING.md SUPPORT.md CODE_OF_CONDUCT.md
+include pyproject.toml Dockerfile .env.example .dockerignore
+recursive-include docs *.md
+recursive-include examples *.py *.fl
+recursive-include benchmarks *.md *.json *.jsonl *.ipynb
+recursive-include assets *.png
+recursive-include research *.py *.md
+recursive-include community *.md
+recursive-include platforms *.py *.md *.txt Dockerfile
+recursive-include .github *
+recursive-include tests *.py

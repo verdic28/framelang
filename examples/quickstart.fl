@@ -1,0 +1,44 @@
+# FrameLang task contract: JSON extraction with an explicit output schema.
+task_contract "invoice-normalizer" {
+  version = "1"
+  driver = "json"
+  objective = "Normalize the invoice facts without inventing missing values."
+  request = "Read the supplied invoice text and return the requested JSON object."
+  system = "Use null when a field is absent. Preserve amounts as numbers."
+  invariants = ["json", "json_schema"]
+
+  output {
+    format = "json"
+    schema = {
+      type: "object",
+      required: ["invoice_number", "currency", "total"],
+      properties: {
+        invoice_number: {type: "string"},
+        currency: {type: "string", minLength: 3, maxLength: 3},
+        total: {type: "number", minimum: 0}
+      },
+      additionalProperties: false
+    }
+    begin_marker = "<<<FL_OUT_BEGIN>>>"
+    end_marker = "<<<FL_OUT_END>>>"
+  }
+
+  budget {
+    max_attempts = 3
+    max_output_tokens = 500
+    max_total_output_tokens = 1400
+    max_wall_seconds = 90
+    max_feedback_chars = 1000
+  }
+
+  generation {
+    temperature = 0
+    top_p = 1
+    seed = 20261221
+  }
+
+  retry {
+    include_previous_output = true
+    include_failure_feedback = true
+  }
+}

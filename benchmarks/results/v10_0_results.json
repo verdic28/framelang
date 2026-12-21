@@ -1,0 +1,413 @@
+{
+  "model": "Qwen/Qwen3-8B",
+  "precision": "FP16 sharded across 2x GPU",
+  "mode": "COMPLETE",
+  "verdict": "STRONG PROTOTYPE \u2014 CLOSE REMAINING GAPS BEFORE VC PITCH",
+  "summary": {
+    "p1": 50.0,
+    "p2": 33.333333333333336,
+    "pf": 58.333333333333336,
+    "tps_s1": 566.3333333333334,
+    "tps_s2": 4881.75,
+    "tps_fl": 2647.285714285714,
+    "hang_s2": 66.66666666666667,
+    "hang_fl": 0.0,
+    "oracle_prec": 87.5,
+    "cons_pct": 66.66666666666667,
+    "sec_pct": 100.0,
+    "audit_pct": 100.0,
+    "mcnemar_vs_s1": 1.0,
+    "mcnemar_vs_s2": 0.375
+  },
+  "dim1_tasks": [
+    {
+      "id": "PY_SUDOKU",
+      "domain": "py",
+      "sys1": {
+        "pass": true,
+        "sec": 32.88,
+        "tok": 388,
+        "hung": false,
+        "note": "2/2 Sudoku invariant trials passed"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 161.52,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": true,
+        "note": "2/2 Sudoku invariant trials passed",
+        "tries": 3,
+        "sec": 282.27,
+        "tok": 3007,
+        "escalated": true,
+        "budget_cuts": 2,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "PY_MATRIX_INV",
+      "domain": "py",
+      "sys1": {
+        "pass": false,
+        "sec": 23.93,
+        "tok": 300,
+        "hung": false,
+        "note": "AssertionError: 4x4 error at (0,0): 0.0 [at: assert abs(v - (1.0 if i==j else 0.0)) < 1e-6, f\"4x4 error at ({i},{j}): {v}\"]"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 161.14,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": false,
+        "note": "AssertionError: 4x4 error at (0,0): 0.0 [at: assert abs(v - (1.0 if i==j else 0.0)) < 1e-6, f\"4x4 error at ({i},{j}): {v}\"]",
+        "tries": 3,
+        "sec": 244.27,
+        "tok": 2681,
+        "escalated": true,
+        "budget_cuts": 2,
+        "hung": false,
+        "oracle_passed": false,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "PY_NQUEENS_BLK",
+      "domain": "py",
+      "sys1": {
+        "pass": true,
+        "sec": 15.93,
+        "tok": 198,
+        "hung": false,
+        "note": "n=8 blocked + impossible n=4 verified"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 161.61,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": true,
+        "note": "n=8 blocked + impossible n=4 verified",
+        "tries": 1,
+        "sec": 14.67,
+        "tok": 184,
+        "escalated": false,
+        "budget_cuts": 0,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "PY_DAG_SCHED",
+      "domain": "py",
+      "sys1": {
+        "pass": true,
+        "sec": 32.08,
+        "tok": 400,
+        "hung": false,
+        "note": "disconnected DAG + hidden cycle + solo verified"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 161.17,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": false,
+        "note": "AssertionError: got (True, ['T5', 'T2', 'T1', 'T6', 'T3', 'T4'], 8) [at: assert ok is True and set(order) == set(d) and ms == 14, f\"got {(ok, order, ms)}\"]",
+        "tries": 3,
+        "sec": 260.04,
+        "tok": 2827,
+        "escalated": true,
+        "budget_cuts": 2,
+        "hung": false,
+        "oracle_passed": false,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "MATH_EMI_LAW",
+      "domain": "math",
+      "sys1": {
+        "pass": true,
+        "sec": 15.54,
+        "tok": 194,
+        "hung": false,
+        "note": "exact EMI + interest + m1p verified"
+      },
+      "sys2": {
+        "pass": true,
+        "sec": 157.29,
+        "tok": 1750,
+        "hung": false,
+        "note": "exact EMI + interest + m1p verified"
+      },
+      "fl10": {
+        "pass": true,
+        "note": "exact EMI + interest + m1p verified",
+        "tries": 1,
+        "sec": 18.82,
+        "tok": 230,
+        "escalated": false,
+        "budget_cuts": 0,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "MATH_ODE_RK4",
+      "domain": "math",
+      "sys1": {
+        "pass": true,
+        "sec": 21.34,
+        "tok": 265,
+        "hung": false,
+        "note": "2/2 analytical RK4 benchmarks verified (<1e-5)"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 161.62,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": true,
+        "note": "2/2 analytical RK4 benchmarks verified (<1e-5)",
+        "tries": 1,
+        "sec": 21.92,
+        "tok": 272,
+        "escalated": false,
+        "budget_cuts": 0,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "CPP_GRID_BFS",
+      "domain": "cpp",
+      "sys1": {
+        "pass": false,
+        "sec": 54.91,
+        "tok": 671,
+        "hung": false,
+        "note": "g++ error: /tmp/tmppem164yi/main.cpp: In function \u2018int main()\u2019:\n/tmp/tmppem164yi/main.cpp:83:5: error: \u2018reverse\u2019 was not declared in this scope\n   83 |     reverse(path.begin(), path.end());\n      |     ^~~~~~~ | g++ error: /tmp/tmpp40v6p5z/main.cpp: In function \u2018int main()\u2019:\n/tmp/tmpp40v6p5z/main.cpp:83:5: error: \u2018reverse\u2019 was not declared in this scope\n   83 |     reverse(path.begin(), path.end());\n      |     ^~~~~~~"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 161.71,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": true,
+        "note": "Valid grid path (dist=8) | Returned -1 cleanly",
+        "tries": 2,
+        "sec": 249.16,
+        "tok": 2390,
+        "escalated": true,
+        "budget_cuts": 1,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "CPP_EXPR_EVAL",
+      "domain": "cpp",
+      "sys1": {
+        "pass": false,
+        "sec": 37.35,
+        "tok": 468,
+        "hung": false,
+        "note": "g++ error: /tmp/tmp4t0c7g2r/main.cpp: In function \u2018int main()\u2019:\n/tmp/tmp4t0c7g2r/main.cpp:22:17: error: \u2018applyOp\u2019 was not declared in this scope\n   22 |                 applyOp(numbers, ops);\n      |                 ^~~~~~~\n/tmp/tmp4t0c7g2r/main.cpp:26:36: error: \u2018preced"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 160.62,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": false,
+        "note": "g++ error: /tmp/tmpk1dgqp31/main.cpp: In function \u2018int main()\u2019:\n/tmp/tmpk1dgqp31/main.cpp:39:17: error: \u2018apply_op\u2019 was not declared in this scope\n   39 |                 apply_op(values, ops);\n      |                 ^~~~~~~~\n/tmp/tmpk1dgqp31/main.cpp:46:20: error: \u2018prec",
+        "tries": 3,
+        "sec": 314.7,
+        "tok": 3303,
+        "escalated": true,
+        "budget_cuts": 2,
+        "hung": false,
+        "oracle_passed": false,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "SQL_TOP2_TIES",
+      "domain": "sql",
+      "sys1": {
+        "pass": false,
+        "sec": 11.56,
+        "tok": 143,
+        "hung": false,
+        "note": "User `U1` returned 4 rows (max 2; use ROW_NUMBER)"
+      },
+      "sys2": {
+        "pass": true,
+        "sec": 109.94,
+        "tok": 1281,
+        "hung": false,
+        "note": "SQLite3 top-2 verified (5 rows)"
+      },
+      "fl10": {
+        "pass": false,
+        "note": "Row count 2 != 5: [('U1', 1, 500.0, 1), ('U1', 3, 500.0, 2)]",
+        "tries": 1,
+        "sec": 5.12,
+        "tok": 60,
+        "escalated": false,
+        "budget_cuts": 0,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": true
+      }
+    },
+    {
+      "id": "SQL_RUN_BAL",
+      "domain": "sql",
+      "sys1": {
+        "pass": true,
+        "sec": 4.75,
+        "tok": 58,
+        "hung": false,
+        "note": "SQLite3 running balance verified (6 rows)"
+      },
+      "sys2": {
+        "pass": true,
+        "sec": 62.13,
+        "tok": 757,
+        "hung": false,
+        "note": "SQLite3 running balance verified (6 rows)"
+      },
+      "fl10": {
+        "pass": true,
+        "note": "SQLite3 running balance verified (6 rows)",
+        "tries": 1,
+        "sec": 6.8,
+        "tok": 81,
+        "escalated": false,
+        "budget_cuts": 0,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "JSON_DAG_CP",
+      "domain": "json",
+      "sys1": {
+        "pass": false,
+        "sec": 11.36,
+        "tok": 140,
+        "hung": false,
+        "note": "Critical path says 15, true longest path is 18"
+      },
+      "sys2": {
+        "pass": true,
+        "sec": 115.62,
+        "tok": 1339,
+        "hung": false,
+        "note": "Valid DAG JSON (critical_path=18)"
+      },
+      "fl10": {
+        "pass": true,
+        "note": "Valid DAG JSON (critical_path=18)",
+        "tries": 2,
+        "sec": 100.59,
+        "tok": 1123,
+        "escalated": true,
+        "budget_cuts": 0,
+        "hung": false,
+        "oracle_passed": true,
+        "false_positive": false
+      }
+    },
+    {
+      "id": "JSON_PORTFOLIO",
+      "domain": "json",
+      "sys1": {
+        "pass": false,
+        "sec": 14.0,
+        "tok": 173,
+        "hung": false,
+        "note": "weighted_return_pct=8.79 != exact 7.93"
+      },
+      "sys2": {
+        "pass": false,
+        "sec": 163.24,
+        "tok": 1800,
+        "hung": true,
+        "note": "HUNG inside <think> (1800 tok cap)"
+      },
+      "fl10": {
+        "pass": false,
+        "note": "weighted_return_pct=10.23 != exact 10.16",
+        "tries": 3,
+        "sec": 214.14,
+        "tok": 2373,
+        "escalated": true,
+        "budget_cuts": 2,
+        "hung": false,
+        "oracle_passed": false,
+        "false_positive": false
+      }
+    }
+  ],
+  "dim4_consistency": [
+    {
+      "id": "MATH_EMI_LAW",
+      "runs": [
+        true,
+        true,
+        true
+      ],
+      "pass_all_k": true
+    },
+    {
+      "id": "SQL_RUN_BAL",
+      "runs": [
+        true,
+        true,
+        true
+      ],
+      "pass_all_k": true
+    },
+    {
+      "id": "JSON_PORTFOLIO",
+      "runs": [
+        true,
+        true,
+        false
+      ],
+      "pass_all_k": false
+    }
+  ]
+}
