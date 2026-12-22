@@ -1,6 +1,6 @@
 # FrameLang task-contract language — v1
 
-Status: alpha specification implemented by `framelang==0.1.2`.
+Status: alpha specification implemented by `framelang==0.1.3`.
 
 ## 1. Purpose
 

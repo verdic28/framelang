@@ -9,7 +9,7 @@
 [![CI](https://github.com/verdic28/framelang/actions/workflows/ci.yml/badge.svg)](https://github.com/verdic28/framelang/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/CPU%20tests-107%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/CPU%20tests-133%20passing-brightgreen)](tests/)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
 
 </div>
@@ -236,7 +236,7 @@ See [`docs/LANGUAGE_SPEC.md`](docs/LANGUAGE_SPEC.md) for grammar, field definiti
 
 ## The v10.0 → v10.1 research result
 
-The repository preserves the source scripts and raw artifacts you supplied in `research/originals/` and `benchmarks/results/`. The v10.1 report is an **historical prototype audit**, not a benchmark run of the new `0.1.2` package. It reports one Qwen3-8B setup, 12 tasks across five domains, FP16 sharded across two Kaggle T4 GPUs:
+The repository preserves the source scripts and raw artifacts you supplied in `research/originals/` and `benchmarks/results/`. The v10.1 report is an **historical prototype audit**, not a benchmark run of the new `0.1.3` package. It reports one Qwen3-8B setup, 12 tasks across five domains, FP16 sharded across two Kaggle T4 GPUs:
 
 ![FrameLang v10.1 progression audit](assets/v10_1_progression.png)
 
@@ -282,6 +282,12 @@ The generic `max_output_tokens` is a request-level generation budget. Provider-r
 FrameLang treats model output as untrusted. The static scanner can flag patterns and selected Python AST constructs; it is not a security sandbox, is bypassable, and can produce false positives. **Never execute model-generated Python, C++, shell commands or SQL with production privileges just because a FrameLang check passes.** If generated code must run, use a separately hardened sandbox with OS-level isolation, least privilege, resource limits, network disabled by default, read-only mounts and an independent test oracle. Prompt delimiters and injection heuristics do not solve prompt injection in general.
 
 The audit ledger is hash-chained and detects modified, missing interior, reordered or malformed records. It detects tail truncation only when verification is supplied an independently retained final hash. It does not sign records, encrypt content, prevent deletion, or stop an attacker from rewriting the whole file and recomputing the chain. Use one writer per ledger file and store the final hash in a separate trust domain when stronger tamper evidence is required. By default the runner records concise event summaries—not raw prompts or model outputs.
+
+One `AuditLedger` instance may be shared safely between threads. Multiple processes or separate ledger instances writing to the same path still require an external/inter-process lock.
+
+## 0.1.3 adversarial hardening
+
+This release incorporates 11 additional edge-case fixes based on a second independent audit: ANSI SQL backslash-quote handling, thread-safe single-instance ledger appends, zero-token usage fallback, API-key redaction in compatible-provider errors, Ollama truncation propagation, bounded DSL recursion/number parsing, conflicting budget declaration rejection, UTF-8 BOM extraction, non-retryable provider configuration/safety errors, per-call Gemini transport timeouts for adapter-managed clients, and negative provider-token normalization. See [`docs/audits/SECOND_ADVERSARIAL_AUDIT_0_1_2.md`](docs/audits/SECOND_ADVERSARIAL_AUDIT_0_1_2.md) for provenance, local verification, limitations and the distinction between reported live Gemini results and checks reproduced here.
 
 ## Repository map
 

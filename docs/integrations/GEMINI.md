@@ -89,7 +89,7 @@ Known permanent client/configuration status codes (400, 401, 403, 404, 405, 413,
 ## Limits and safety
 
 - A `MAX_TOKENS` finish reason is treated as an incomplete generation by FrameLang, even if the returned fragment happens to parse.
-- The SDK client uses the adapter's configured transport timeout. The synchronous FrameLang engine also detects wall-time overruns after an adapter returns, but cannot forcibly kill an arbitrary blocked Python call.
+- For clients created by `GeminiAdapter`, each request uses a Google Gen AI client configured with that request's remaining timeout budget. If you inject a pre-built `client=`, its transport timeout remains caller-managed unless you also provide `client_factory(timeout_seconds)` to create per-call clients. The synchronous FrameLang engine detects wall-time overruns after an adapter returns, but cannot forcibly kill an arbitrary blocked Python call.
 - Gemini's model, API version, quota, output limits and thinking controls are provider-owned. FrameLang can only request controls the selected model/API supports.
 - The adapter does not make Gemini generation deterministic. It requests the configured sampling/seed values where supported.
 - Live calls require a valid `GEMINI_API_KEY`, an available model identifier and applicable quota. CI uses fake clients and makes no paid/live API calls.

@@ -43,7 +43,7 @@ def build_server():
         title="FrameLang model workflow and verification tools",
         description="Compile natural-language AI tasks into FrameLang contracts and validate model outputs.",
         instructions=SERVER_INSTRUCTIONS,
-        version="0.1.2",
+        version="0.1.3",
     )
 
     @server.tool()

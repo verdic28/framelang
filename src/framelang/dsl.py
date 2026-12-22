@@ -7,11 +7,17 @@ booleans and null. It is a configuration language, not an arbitrary-code evaluat
 from __future__ import annotations
 import ast
 import json
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
 from .errors import DSLParseError, SpecValidationError
 from .models import BudgetSpec, GenerationSpec, OutputSpec, RetrySpec, TaskSpec
+
+# Keep the recursive-descent parser comfortably below Python's interpreter
+# recursion limit.  This is a language-level constraint, not a Python setting.
+MAX_PARSE_DEPTH = 64
+MAX_INTEGER_DIGITS = 1000
 
 @dataclass(frozen=True)
 class Token:
@@ -113,6 +119,18 @@ class Parser:
     def __init__(self, tokens: list[Token]):
         self.tokens = tokens
         self.i = 0
+        self.depth = 0
+
+    def _enter_container(self, token: Token) -> None:
+        self.depth += 1
+        if self.depth > MAX_PARSE_DEPTH:
+            self.depth -= 1
+            raise DSLParseError(
+                f"maximum nesting depth of {MAX_PARSE_DEPTH} exceeded at {token.line}:{token.column}"
+            )
+
+    def _leave_container(self) -> None:
+        self.depth -= 1
 
     @property
     def current(self) -> Token:
@@ -140,25 +158,30 @@ class Parser:
         return name, block
 
     def parse_block(self) -> dict[str, Any]:
-        self.take("{")
-        out: dict[str, Any] = {}
-        while self.current.kind != "}":
-            if self.current.kind == "EOF":
-                t = self.current
-                raise DSLParseError(f"unclosed block starting before {t.line}:{t.column}")
-            key = self.take("IDENT").value
-            if key in out:
-                t = self.current
-                raise DSLParseError(f"duplicate key {key!r} near {t.line}:{t.column}")
-            if self.current.kind == "{":
-                out[key] = self.parse_block()
-            else:
-                self.take("=")
-                out[key] = self.parse_value()
-            if self.current.kind in (";", ","):
-                self.take()
-        self.take("}")
-        return out
+        opening = self.current
+        self._enter_container(opening)
+        try:
+            self.take("{")
+            out: dict[str, Any] = {}
+            while self.current.kind != "}":
+                if self.current.kind == "EOF":
+                    t = self.current
+                    raise DSLParseError(f"unclosed block starting before {t.line}:{t.column}")
+                key_token = self.current
+                key = self.take("IDENT").value
+                if key in out:
+                    raise DSLParseError(f"duplicate key {key!r} near {key_token.line}:{key_token.column}")
+                if self.current.kind == "{":
+                    out[key] = self.parse_block()
+                else:
+                    self.take("=")
+                    out[key] = self.parse_value()
+                if self.current.kind in (";", ","):
+                    self.take()
+            self.take("}")
+            return out
+        finally:
+            self._leave_container()
 
     def parse_value(self) -> Any:
         tok = self.current
@@ -166,41 +189,62 @@ class Parser:
             return self.parse_string(self.take())
         if tok.kind == "NUMBER":
             raw = self.take("NUMBER").value
-            return float(raw) if any(c in raw for c in ".eE") else int(raw)
+            if any(c in raw for c in ".eE"):
+                value = float(raw)
+                if not math.isfinite(value):
+                    raise SpecValidationError(f"non-finite numeric literal at {tok.line}:{tok.column}")
+                return value
+            digits = raw.lstrip("-")
+            if len(digits) > MAX_INTEGER_DIGITS:
+                raise DSLParseError(
+                    f"integer literal exceeds {MAX_INTEGER_DIGITS} digits at {tok.line}:{tok.column}"
+                )
+            try:
+                return int(raw)
+            except ValueError as exc:
+                raise DSLParseError(f"invalid integer literal at {tok.line}:{tok.column}: {exc}") from exc
         if tok.kind == "IDENT":
             raw = self.take("IDENT").value
             return {"true": True, "false": False, "null": None}.get(raw, raw)
         if tok.kind == "[":
-            self.take("[")
-            values = []
-            while self.current.kind != "]":
-                if self.current.kind == "EOF":
-                    raise DSLParseError(f"unclosed array at {tok.line}:{tok.column}")
-                values.append(self.parse_value())
-                if self.current.kind in (",", ";"):
-                    self.take()
-                elif self.current.kind != "]":
-                    t = self.current
-                    raise DSLParseError(f"expected ',' or ']' at {t.line}:{t.column}")
-            self.take("]")
-            return values
+            self._enter_container(tok)
+            try:
+                self.take("[")
+                values = []
+                while self.current.kind != "]":
+                    if self.current.kind == "EOF":
+                        raise DSLParseError(f"unclosed array at {tok.line}:{tok.column}")
+                    values.append(self.parse_value())
+                    if self.current.kind in (",", ";"):
+                        self.take()
+                    elif self.current.kind != "]":
+                        t = self.current
+                        raise DSLParseError(f"expected ',' or ']' at {t.line}:{t.column}")
+                self.take("]")
+                return values
+            finally:
+                self._leave_container()
         if tok.kind == "{":
-            self.take("{")
-            obj: dict[str, Any] = {}
-            while self.current.kind != "}":
-                keytok = self.current
-                key = self.parse_string(self.take("STRING")) if keytok.kind == "STRING" else self.take("IDENT").value
-                if key in obj:
-                    raise DSLParseError(f"duplicate object key {key!r} at {keytok.line}:{keytok.column}")
-                self.take(":")
-                obj[key] = self.parse_value()
-                if self.current.kind in (",", ";"):
-                    self.take()
-                elif self.current.kind != "}":
-                    t = self.current
-                    raise DSLParseError(f"expected ',' or '}}' at {t.line}:{t.column}")
-            self.take("}")
-            return obj
+            self._enter_container(tok)
+            try:
+                self.take("{")
+                obj: dict[str, Any] = {}
+                while self.current.kind != "}":
+                    keytok = self.current
+                    key = self.parse_string(self.take("STRING")) if keytok.kind == "STRING" else self.take("IDENT").value
+                    if key in obj:
+                        raise DSLParseError(f"duplicate object key {key!r} at {keytok.line}:{keytok.column}")
+                    self.take(":")
+                    obj[key] = self.parse_value()
+                    if self.current.kind in (",", ";"):
+                        self.take()
+                    elif self.current.kind != "}":
+                        t = self.current
+                        raise DSLParseError(f"expected ',' or '}}' at {t.line}:{t.column}")
+                self.take("}")
+                return obj
+            finally:
+                self._leave_container()
         raise DSLParseError(f"expected a value, got {tok.value or tok.kind!r} at {tok.line}:{tok.column}")
 
     @staticmethod
@@ -231,6 +275,10 @@ def parse_task(source: str) -> TaskSpec:
     _check_keys(budget_raw, {"max_attempts", "max_output_tokens", "max_total_output_tokens", "max_wall_seconds", "max_feedback_chars"}, "budget")
     _check_keys(gen_raw, {"temperature", "top_p", "seed", "stop", "native_options"}, "generation")
     _check_keys(retry_raw, {"include_previous_output", "include_failure_feedback"}, "retry")
+    conflicting_budget_keys = {"max_attempts", "max_output_tokens"}.intersection(raw).intersection(budget_raw)
+    if conflicting_budget_keys:
+        names = ", ".join(sorted(conflicting_budget_keys))
+        raise DSLParseError(f"conflicting top-level and budget declarations for: {names}")
     try:
         budget = BudgetSpec(
             max_attempts=raw.get("max_attempts", budget_raw.get("max_attempts", 3)),

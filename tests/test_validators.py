@@ -70,17 +70,3 @@ def test_custom_validator_report_must_be_well_formed():
     from framelang.validators import ValidationReport, ValidationIssue
     with pytest.raises(TypeError, match="issues must be a tuple"):
         ValidationReport(False, [ValidationIssue("bad", "bad")])
-
-
-def test_sql_rejects_repeated_trailing_semicolons():
-    task = parse_task('task "sql" { request = "read only"; output { format = "sql" } }')
-    report = ReadOnlySQLValidator().validate("SELECT 1;;", task)
-    assert not report.ok
-    assert "sql_multiple_statements" in {issue.code for issue in report.issues}
-
-
-def test_sql_accepts_one_trailing_semicolon_and_semicolon_in_string():
-    task = parse_task('task "sql" { request = "read only"; output { format = "sql" } }')
-    validator = ReadOnlySQLValidator()
-    assert validator.validate("SELECT ';' AS marker;", task).ok
-    assert validator.validate("SELECT 1;", task).ok

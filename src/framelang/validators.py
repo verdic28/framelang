@@ -242,10 +242,13 @@ def _scrub_sql_literals_and_comments(sql: str) -> tuple[str, str | None]:
                         continue
                     i += 1
                     break
-                if sql[i] == "\\" and closing in ("'", '"') and i + 1 < n:
-                    i += 2
-                else:
-                    i += 1
+                # FrameLang's read-only scanner follows ANSI SQL quote rules:
+                # backslash is not an escape for a quote. Treating \\' as an
+                # escaped quote is unsafe for PostgreSQL's default
+                # standard_conforming_strings mode and for SQLite. Dialects
+                # which enable backslash escapes need a dialect-aware parser;
+                # this conservative guard must not silently assume that mode.
+                i += 1
             else:
                 return "", "unclosed SQL quoted value or identifier"
             out.append(" ")

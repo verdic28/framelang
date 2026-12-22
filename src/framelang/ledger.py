@@ -3,14 +3,15 @@
 This detects tampering within a chain and can detect tail truncation when the caller
 checks against an independently retained final hash. It is not a digital signature,
 WORM store, or protection against an attacker who can rewrite the whole file and
-recompute every hash. One writer per ledger file is supported; coordinate concurrent
-writers externally.
+recompute every hash. One instance is safe to share between threads. Multiple
+processes or multiple instances writing the same file require an external lock.
 """
 from __future__ import annotations
 import hashlib
 import hmac
 import json
 import os
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -56,40 +57,55 @@ class AuditLedger:
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
         self.previous_hash = GENESIS
         self.count = 0
-        if self.path.exists():
+        self._load_tail_state()
+
+    def _load_tail_state(self) -> None:
+        """Load and verify the current tail while holding the instance lock."""
+        with self._lock:
+            self.previous_hash = GENESIS
+            self.count = 0
+            if not self.path.exists():
+                return
             lines = [x for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()]
             ok, n, message = verify_lines(lines)
-            if not ok: raise LedgerIntegrityError(message)
+            if not ok:
+                raise LedgerIntegrityError(message)
             self.count = n
             if lines:
                 self.previous_hash = json.loads(lines[-1])["entry_hash"]
 
     def append(self, event: str, task: str, summary: str, verdict: str = "INFO", attempt: int | None = None) -> str:
-        record: dict[str, Any] = {
-            "schema_version": 1,
-            "seq": self.count + 1,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "event": str(event), "task": str(task), "attempt": attempt,
-            "verdict": str(verdict), "summary": str(summary),
-            "prev_hash": self.previous_hash,
-        }
-        digest = hashlib.sha256(_canonical(record)).hexdigest()
-        record["entry_hash"] = digest
-        line = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
-        with self.path.open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(line)
-            stream.flush()
-            os.fsync(stream.fileno())
-        self.previous_hash = digest
-        self.count += 1
-        return digest
+        # A single AuditLedger instance can safely be shared by threads.
+        # Multiple processes or multiple instances targeting the same path
+        # still require an external/inter-process lock.
+        with self._lock:
+            record: dict[str, Any] = {
+                "schema_version": 1,
+                "seq": self.count + 1,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "event": str(event), "task": str(task), "attempt": attempt,
+                "verdict": str(verdict), "summary": str(summary),
+                "prev_hash": self.previous_hash,
+            }
+            digest = hashlib.sha256(_canonical(record)).hexdigest()
+            record["entry_hash"] = digest
+            line = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+            with self.path.open("a", encoding="utf-8", newline="\n") as stream:
+                stream.write(line)
+                stream.flush()
+                os.fsync(stream.fileno())
+            self.previous_hash = digest
+            self.count += 1
+            return digest
 
     def verify(self, expected_final_hash: str | None = None) -> tuple[bool, int, str]:
-        if not self.path.exists():
-            return verify_lines((), expected_final_hash=expected_final_hash)
-        return verify_lines(
-            (x for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()),
-            expected_final_hash=expected_final_hash,
-        )
+        with self._lock:
+            if not self.path.exists():
+                return verify_lines((), expected_final_hash=expected_final_hash)
+            return verify_lines(
+                (x for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()),
+                expected_final_hash=expected_final_hash,
+            )

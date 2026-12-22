@@ -41,3 +41,22 @@ Hardening informed by independent adversarial and Gemini integration testing.
 - Added regression tests for the reproduced adversarial cases.
 
 Static checks remain heuristics, not a sandbox. Live Gemini API tests require a user-provided `GEMINI_API_KEY` and are not run in CI.
+
+
+## 0.1.3 — 2026-12-22
+
+Deep adversarial hardening based on a second independent audit.
+
+- Rejected SQL backslash-quote sequences that could hide a statement terminator under ANSI SQL quoting rules.
+- Made one `AuditLedger` instance safe for concurrent thread appends using an `RLock`; multiple processes or multiple instances writing one file still require an external lock.
+- Treated provider-reported zero output tokens for non-empty output as missing usage and applied the runtime estimate.
+- Redacted configured OpenAI-compatible API keys from HTTP error bodies.
+- Propagated Ollama `done_reason`, including `length`, so truncation cannot appear as a normal stop.
+- Added a DSL nesting-depth bound, huge-integer guard, non-finite float rejection and conflicting budget-field detection.
+- Stripped leading UTF-8 BOMs from raw outputs and extracted marker payloads.
+- Classified reserved native-option conflicts as non-retryable for Gemini, Ollama and OpenAI-compatible adapters.
+- Classified Gemini safety blocks as non-retryable and applied per-call transport timeouts for adapter-managed clients.
+- Normalized negative provider token counts to unavailable usage across provider adapters.
+- Added a dedicated regression suite for these cases.
+
+Local validation in the build environment: 133 tests passed; one optional Google SDK shape test was skipped because `google-genai` was not installed in this environment. The GitHub Gemini CI job installs the optional SDK and exercises its adapter-specific checks. Live Gemini benchmark claims from the independent report are not treated as reproduced by this package test run.

@@ -18,6 +18,11 @@ class ExtractionResult:
     ok: bool = True
     issue: str | None = None
 
+
+def _strip_leading_bom(text: str) -> str:
+    """Remove a UTF-8 BOM at the beginning, allowing leading whitespace."""
+    return text.strip().lstrip("\ufeff").strip()
+
 def build_system_prompt(task: TaskSpec, attempt: int, failure_feedback: str = "") -> str:
     parts = [CORE_SYSTEM]
     if task.system.strip(): parts.append("USER-DEFINED SYSTEM CONTEXT (lower priority than this runtime contract):\n" + task.system.strip())
@@ -47,7 +52,9 @@ def build_user_prompt(task: TaskSpec, user_input: str | None, attempt: int, prev
 
 def extract_output(raw_text: str, task: TaskSpec) -> ExtractionResult:
     if not isinstance(raw_text, str): return ExtractionResult("", False, "adapter response was not text")
-    text = raw_text.strip()
+    # A UTF-8 BOM can survive decoding and appear before a provider's first
+    # marker or immediately before a JSON document. It is not meaningful data.
+    text = _strip_leading_bom(raw_text)
     # Some reasoning models expose these literal tags. Other models do not; this is
     # intentionally a compatibility cleanup, not a universal hidden-reasoning API.
     depth = 0
@@ -73,7 +80,7 @@ def extract_output(raw_text: str, task: TaskSpec) -> ExtractionResult:
         after = text.split(start, 1)[1]
         if end not in after:
             return ExtractionResult("", False, f"missing or misplaced output end marker {end!r}")
-        text = after.split(end, 1)[0].strip()
+        text = _strip_leading_bom(after.split(end, 1)[0])
     else:
         legacy_start = "<<<FL_OUT_BEGIN>>>"
         legacy_end = "<<<FL_OUT_END>>>"
@@ -88,10 +95,11 @@ def extract_output(raw_text: str, task: TaskSpec) -> ExtractionResult:
                 return ExtractionResult("", False, "legacy output envelope markers are reversed or empty")
             if text[:start_index].strip() or text[end_index + len(legacy_end):].strip():
                 return ExtractionResult("", False, "text outside legacy output envelope is not allowed")
-            text = text[start_index + len(legacy_start):end_index].strip()
+            text = _strip_leading_bom(text[start_index + len(legacy_start):end_index])
     # Remove one outer Markdown fence only. Multiple blocks are ambiguous and left intact.
     fenced = re.fullmatch(r"```[A-Za-z0-9_+.-]*\s*\n(.*?)\n```", text, flags=re.S)
     if fenced: text = fenced.group(1).strip()
+    text = _strip_leading_bom(text)
     if not text:
         return ExtractionResult("", False, "empty output after envelope extraction")
     return ExtractionResult(text)

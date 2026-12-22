@@ -30,7 +30,9 @@ class OllamaAdapter:
         reserved = {"num_predict", "temperature", "top_p", "seed", "stop"}
         conflicts = reserved.intersection(request.native_options)
         if conflicts:
-            raise AdapterError(f"native_options cannot override budget/sampling fields: {', '.join(sorted(conflicts))}")
+            raise NonRetryableAdapterError(
+                f"native_options cannot override budget/sampling fields: {', '.join(sorted(conflicts))}"
+            )
         options.update(dict(request.native_options))
         body = {
             "model": self._model,
@@ -63,7 +65,11 @@ class OllamaAdapter:
                 input_tokens=_safe_int(payload.get("prompt_eval_count")),
                 output_tokens=_safe_int(payload.get("eval_count")),
                 latency_seconds=time.perf_counter() - started,
-                finish_reason="stop" if payload.get("done") else None,
+                finish_reason=(
+                    str(payload.get("done_reason"))
+                    if payload.get("done_reason") is not None
+                    else ("stop" if payload.get("done") else None)
+                ),
                 metadata={"total_duration_ns": payload.get("total_duration")},
             )
         except AdapterError:
@@ -80,5 +86,10 @@ class OllamaAdapter:
             raise AdapterError(f"invalid Ollama response: {exc}") from exc
 
 def _safe_int(v):
-    try: return int(v) if v is not None else None
-    except (TypeError, ValueError): return None
+    if isinstance(v, bool):
+        return None
+    try:
+        parsed = int(v) if v is not None else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return parsed if parsed is not None and parsed >= 0 else None

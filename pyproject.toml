@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "framelang-ai"
-version = "0.1.2"
+version = "0.1.3"
 description = "A declarative, model-agnostic language and deterministic runtime for steering, validating and repairing LLM outputs."
 readme = "README.md"
 requires-python = ">=3.10"

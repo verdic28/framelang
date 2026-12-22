@@ -35,6 +35,7 @@ class GeminiAdapter:
         *,
         client: Any | None = None,
         config_factory: Callable[..., Any] | None = None,
+        client_factory: Callable[[float], Any] | None = None,
     ) -> None:
         if not isinstance(model, str) or not model.strip():
             raise ValueError("model must be a non-empty Gemini model identifier")
@@ -45,7 +46,11 @@ class GeminiAdapter:
         self.timeout_seconds = float(timeout_seconds)
         self._client = client
         self._config_factory = config_factory
-        if self._client is None:
+        self._client_factory = client_factory
+        self._genai_module = None
+        self._types_module = None
+        self._owns_clients = client is None
+        if self._client is None and self._client_factory is None:
             try:
                 from google import genai
                 from google.genai import types
@@ -53,8 +58,8 @@ class GeminiAdapter:
                 raise ImportError(
                     "GeminiAdapter requires the optional dependency; install with `pip install 'framelang-ai[gemini]'`."
                 ) from exc
-            http_options = types.HttpOptions(timeout=max(1, int(self.timeout_seconds * 1000)))
-            self._client = genai.Client(api_key=api_key, http_options=http_options)
+            self._genai_module = genai
+            self._types_module = types
             self._config_factory = types.GenerateContentConfig
         elif self._config_factory is None:
             try:
@@ -71,7 +76,7 @@ class GeminiAdapter:
     def generate(self, request: GenerationRequest) -> GenerationResponse:
         conflicts = self._CONFIG_FIELDS.intersection(request.native_options)
         if conflicts:
-            raise AdapterError(
+            raise NonRetryableAdapterError(
                 "native_options cannot override FrameLang request fields: "
                 + ", ".join(sorted(conflicts))
             )
@@ -88,9 +93,27 @@ class GeminiAdapter:
         config.update(dict(request.native_options))
 
         started = time.perf_counter()
+        request_client = self._client
+        close_request_client = False
         try:
+            if self._client_factory is not None:
+                request_client = self._client_factory(request.timeout_seconds)
+                close_request_client = request_client is not self._client
+            elif self._owns_clients:
+                # google-genai configures transport timeout on the Client's
+                # HttpOptions, not on GenerateContentConfig. Build a client
+                # with this request's remaining wall-time budget so a previous
+                # call's timeout cannot silently govern this request.
+                http_options = self._types_module.HttpOptions(
+                    timeout=max(1, int(request.timeout_seconds * 1000))
+                )
+                request_client = self._genai_module.Client(
+                    api_key=self._api_key,
+                    http_options=http_options,
+                )
+                close_request_client = True
             sdk_config = self._config_factory(**config)
-            response = self._client.models.generate_content(
+            response = request_client.models.generate_content(
                 model=self._model,
                 contents=request.user_prompt,
                 config=sdk_config,
@@ -105,8 +128,33 @@ class GeminiAdapter:
             if status in self._PERMANENT_HTTP_CODES:
                 raise NonRetryableAdapterError(message) from exc
             raise AdapterError(message) from exc
+        finally:
+            if close_request_client:
+                close = getattr(request_client, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except Exception:
+                        # Closing a per-call transport must not hide the
+                        # generation result or its original exception.
+                        pass
+
+        prompt_feedback = getattr(response, "prompt_feedback", None)
+        block_reason = _enum_string(getattr(prompt_feedback, "block_reason", None))
+        if block_reason and block_reason.upper() not in {
+            "BLOCK_REASON_UNSPECIFIED", "UNSPECIFIED", "0", "NONE"
+        }:
+            raise NonRetryableAdapterError(
+                f"Gemini blocked the prompt by safety policy ({block_reason}); revise the request rather than retrying unchanged"
+            )
 
         candidates = getattr(response, "candidates", None) or []
+        if candidates:
+            candidate_reason = _enum_string(getattr(candidates[0], "finish_reason", None))
+            if candidate_reason and candidate_reason.upper() in {"SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"}:
+                raise NonRetryableAdapterError(
+                    f"Gemini blocked the candidate by safety policy ({candidate_reason}); revise the request rather than retrying unchanged"
+                )
         text = _visible_candidate_text(candidates[0]) if candidates else None
         if text is None:
             text = getattr(response, "text", None)

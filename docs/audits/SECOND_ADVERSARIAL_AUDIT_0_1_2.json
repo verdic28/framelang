@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "audit_name": "FrameLang second adversarial audit",
+  "target_release": "0.1.2",
+  "target_commit_reported": "455a646cab1755a4ad72e119dfb6181468a50fb2",
+  "integrated_release": "0.1.3",
+  "date": "2026-12-22",
+  "provenance": {
+    "independent_auditor": "Gemini (report supplied by project owner)",
+    "full_original_report_files_received": false,
+    "raw_experiment_scripts_received": false,
+    "live_api_benchmark_independently_reproduced_in_this_environment": false,
+    "note": "The owner supplied a detailed textual summary. The full Canvas Markdown/JSON reports and six experiment scripts were not accessible as file attachments in this workspace. Defect descriptions were independently checked against the 0.1.2 source distribution and fixes were implemented with regression tests."
+  },
+  "reported_by_independent_auditor": {
+    "adversarial_cases": {
+      "total": 149,
+      "pre_fix_passed": 121,
+      "post_fix_passed": 147,
+      "post_fix_false_positives": 2,
+      "post_fix_false_negatives": 0,
+      "remaining_false_positive_cases": ["E18", "F06"]
+    },
+    "hypothesis_property_cases": {
+      "post_fix_passed": 300,
+      "total": 300
+    },
+    "mutation_testing": {
+      "mutants": 14,
+      "pre_fix_killed": 9,
+      "post_fix_killed": 14,
+      "post_fix_kill_rate": 1.0
+    },
+    "live_gemini_benchmark": {
+      "model": "gemini-3.5-flash-lite",
+      "tasks": 6,
+      "api_calls": 21,
+      "api_failures": 0,
+      "condition_a_raw_gemini_passes": 2,
+      "condition_b_structural_framelang_passes": 4,
+      "condition_b_structural_false_accepts": 2,
+      "condition_c_framelang_plus_custom_oracles_passes": 6,
+      "condition_c_live_repairs": 2,
+      "live_api_measurements_reproduced_here": false
+    }
+  },
+  "defects_integrated": [
+    {"id": "AUDIT2-01", "severity": "critical", "module": "src/framelang/validators.py", "summary": "SQL backslash-quote handling could hide a statement terminator under ANSI SQL quote rules.", "status": "fixed", "regression_test": "test_sql_backslash_quote_does_not_hide_statement_terminator"},
+    {"id": "AUDIT2-02", "severity": "critical", "module": "src/framelang/ledger.py", "summary": "Concurrent threads sharing one AuditLedger instance could interleave sequence and previous-hash state.", "status": "fixed_for_shared_instance_threads", "limitation": "Separate processes and separate AuditLedger instances targeting the same file still require an external lock.", "regression_test": "test_audit_ledger_serializes_concurrent_threads_on_one_instance"},
+    {"id": "AUDIT2-03", "severity": "high", "module": "src/framelang/runner.py", "summary": "A provider-reported zero output-token count for non-empty content could bypass token budgets.", "status": "fixed", "regression_test": "test_reported_zero_tokens_for_nonempty_output_falls_back_to_estimate"},
+    {"id": "AUDIT2-04", "severity": "high", "module": "src/framelang/adapters/openai_compatible.py", "summary": "HTTP error bodies could echo and leak a configured API key.", "status": "fixed", "regression_test": "test_openai_compatible_http_error_redacts_api_key"},
+    {"id": "AUDIT2-05", "severity": "high", "module": "src/framelang/adapters/ollama.py", "summary": "Ollama done_reason=length was not propagated and could hide output truncation.", "status": "fixed", "regression_test": "test_ollama_length_done_reason_is_propagated"},
+    {"id": "AUDIT2-06", "severity": "high", "module": "src/framelang/dsl.py", "summary": "Deep nesting and huge integer literals could raise unhandled recursion/conversion errors.", "status": "fixed", "regression_tests": ["test_dsl_excessive_nesting_is_reported_as_dsl_parse_error", "test_dsl_huge_integer_does_not_leak_python_int_conversion_error"]},
+    {"id": "AUDIT2-07", "severity": "medium", "module": "src/framelang/dsl.py", "summary": "Overflowing float literals such as 1e500 could become non-finite floats.", "status": "fixed", "regression_test": "test_dsl_rejects_overflowing_float_literal"},
+    {"id": "AUDIT2-08", "severity": "medium", "module": "src/framelang/dsl.py", "summary": "Conflicting top-level and nested budget declarations could silently take precedence.", "status": "fixed", "regression_test": "test_dsl_rejects_conflicting_top_level_and_budget_fields"},
+    {"id": "AUDIT2-09", "severity": "medium", "module": "src/framelang/prompts.py", "summary": "Leading UTF-8 BOM characters could interfere with marker extraction and JSON parsing.", "status": "fixed", "regression_test": "test_extraction_strips_utf8_bom_before_and_after_output_marker"},
+    {"id": "AUDIT2-10", "severity": "medium", "module": "src/framelang/adapters", "summary": "Reserved provider options, Gemini safety blocks and per-call timeout handling could trigger retries or inconsistent timeout behavior.", "status": "fixed_with_adapter_specific_tests"},
+    {"id": "AUDIT2-11", "severity": "low", "module": "src/framelang/adapters", "summary": "Negative or invalid provider token counts were normalized inconsistently.", "status": "fixed_with_adapter_specific_tests"}
+  ],
+  "verification_performed_for_0_1_3_in_this_environment": {
+    "command": "PYTHONPATH=src python -m pytest -q",
+    "passed": 133,
+    "failed": 0,
+    "skipped": 1,
+    "skip_reason": "Optional google-genai SDK test was skipped because the SDK was not installed in this local environment; dedicated GitHub CI installs and tests the Gemini SDK extra.",
+    "compileall": "passed",
+    "wheel_build": "passed",
+    "source_distribution_build": "passed",
+    "isolated_wheel_import": "passed",
+    "live_gemini_calls": 0
+  },
+  "remaining_limitations": [
+    "Structural JSON/schema checks cannot establish arithmetic, factual or behavioral correctness without application-specific property oracles.",
+    "Static SQL screening is heuristic and is not a SQL parser or database security boundary.",
+    "Python AST checks are not a sandbox; generated code must run in external OS/container isolation.",
+    "Prompt injection cannot be eliminated by delimiters or heuristic scanners.",
+    "A synchronous Python adapter blocked in arbitrary code cannot be forcibly cancelled by the FrameLang runtime.",
+    "The AuditLedger lock protects threads sharing one instance, not multiple processes or separate instances sharing one path.",
+    "The 6-task live Gemini benchmark is small and its supplied measurements have not been independently reproduced by this release build."
+  ]
+}

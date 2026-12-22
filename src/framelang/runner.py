@@ -118,9 +118,7 @@ class FrameLangEngine:
                 if len(response.text.encode("utf-8")) > 4 * 1024 * 1024:
                     raise AdapterError("provider output exceeded the 4 MiB runtime safety limit")
                 extraction = extract_output(response.text, task)
-                estimate = response.output_tokens is None
-                used_tokens = response.output_tokens if response.output_tokens is not None else _estimate_tokens(response.text)
-                used_tokens = max(0, int(used_tokens))
+                used_tokens, estimate = _resolve_output_tokens(response)
                 total_tokens += used_tokens
                 any_estimated = any_estimated or estimate
                 if not extraction.ok:
@@ -191,6 +189,21 @@ class FrameLangEngine:
 def _estimate_tokens(text: str) -> int:
     # Conservative coarse heuristic only; exact token counts require tokenizer/provider usage.
     return max(1, math.ceil(len(text.encode("utf-8")) / 4)) if text else 0
+
+
+def _resolve_output_tokens(response: GenerationResponse) -> tuple[int, bool]:
+    """Resolve provider token usage without allowing a zero-count bypass.
+
+    Some providers/adapters report zero even when they return non-empty output.
+    Such a count is treated as unavailable and replaced by the conservative
+    byte-based estimate. A true zero for an empty response remains exact.
+    """
+    reported = response.output_tokens
+    if reported is not None and reported > 0:
+        return reported, False
+    if reported == 0 and not response.text:
+        return 0, False
+    return _estimate_tokens(response.text), True
 
 def _format_issues(issues: tuple[ValidationIssue, ...], limit: int) -> str:
     text = "\n".join(f"- [{i.code}] {i.message}" for i in issues) or "No specific failure details were returned. Re-check the contract."

@@ -105,7 +105,7 @@ def test_mcp_server_registers_descriptive_tools_without_starting_transport(monke
 
     server = build_server()
     assert server.args == ("FrameLang",)
-    assert server.kwargs["version"] == "0.1.2"
+    assert server.kwargs["version"] == "0.1.3"
     assert set(server.tools) == {
         "framelang_validate_contract",
         "framelang_validate_output",

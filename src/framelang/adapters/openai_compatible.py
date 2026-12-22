@@ -53,7 +53,9 @@ class OpenAICompatibleAdapter:
         reserved = {"model", "messages", "max_tokens", "max_completion_tokens", "max_output_tokens", "stream", "temperature", "top_p", "seed", "stop", "n"}
         conflicts = reserved.intersection(request.native_options)
         if conflicts:
-            raise AdapterError(f"native_options cannot override protocol fields: {', '.join(sorted(conflicts))}")
+            raise NonRetryableAdapterError(
+                f"native_options cannot override protocol fields: {', '.join(sorted(conflicts))}"
+            )
         body.update(dict(request.native_options))
         headers = {"Content-Type": "application/json", "Accept": "application/json", **self.headers}
         if self.api_key:
@@ -91,6 +93,8 @@ class OpenAICompatibleAdapter:
                 detail = exc.read(2048).decode("utf-8", "replace")
             except Exception:
                 detail = "<response unavailable>"
+            if self.api_key:
+                detail = detail.replace(self.api_key, "[REDACTED]")
             message = f"HTTP {exc.code} from compatible endpoint: {detail[:500]}"
             if exc.code in {400, 401, 403, 404, 405, 413, 415, 422}:
                 raise NonRetryableAdapterError(message) from exc
@@ -101,7 +105,10 @@ class OpenAICompatibleAdapter:
             raise AdapterError(f"invalid provider response: {type(exc).__name__}: {exc}") from exc
 
 def _int_or_none(value: Any) -> int | None:
-    try:
-        return int(value) if value is not None else None
-    except (TypeError, ValueError):
+    if isinstance(value, bool):
         return None
+    try:
+        parsed = int(value) if value is not None else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return parsed if parsed is not None and parsed >= 0 else None

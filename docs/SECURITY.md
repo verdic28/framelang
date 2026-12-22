@@ -37,7 +37,7 @@ The runtime labels caller-provided data as untrusted and puts it into a separate
 
 ## Audit ledger
 
-The ledger uses SHA-256 over canonical JSON records and links each record to the previous hash. It detects record modifications, broken links, malformed lines, duplicate JSON keys and missing interior records. Tail truncation is detectable only when `verify(expected_final_hash=...)` is compared with a digest retained elsewhere. It does not provide authenticity without a signature or external trusted anchor. An attacker with write access can rewrite the entire ledger and recompute all hashes. Back up the terminal hash in a separate trust domain for stronger tamper evidence. The implementation assumes one writer per ledger file; coordinate concurrent writers externally. Ledger records are not encrypted.
+The ledger uses SHA-256 over canonical JSON records and links each record to the previous hash. It detects record modifications, broken links, malformed lines, duplicate JSON keys and missing interior records. Tail truncation is detectable only when `verify(expected_final_hash=...)` is compared with a digest retained elsewhere. It does not provide authenticity without a signature or external trusted anchor. An attacker with write access can rewrite the entire ledger and recompute all hashes. Back up the terminal hash in a separate trust domain for stronger tamper evidence. A single `AuditLedger` instance can be shared safely between threads. Multiple processes or multiple `AuditLedger` instances writing to the same path still need an external/inter-process lock. Ledger records are not encrypted.
 
 ## Provider security
 
