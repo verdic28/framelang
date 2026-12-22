@@ -147,3 +147,19 @@ FrameLang can attach a compact, verified Validation Receipt reference to existin
 - [DeepEval deterministic contract metric](DEEPEVAL.md)
 
 The full receipt remains an artifact for CI/audit retention. These adapters publish only an allow-listed set of identifiers, verdicts, risk tier and hashes. They do not convert a runtime check into regulatory certification.
+
+
+## Agent framework integrations
+
+FrameLang also provides optional adapters for common agent and evaluation frameworks. Install only the SDKs you use:
+
+| Framework | Optional extra | Adapter |
+|---|---|---|
+| OpenAI Agents SDK | `framelang-ai[openai-agents]` | Final-output and tool input/output guardrails |
+| Agno | `framelang-ai[agno]` | Blocking input and output guardrails |
+| LangGraph | `framelang-ai[langgraph]` | Checkpointable validation node and accept/repair/reject router |
+| Microsoft Semantic Kernel (Python) | `framelang-ai[semantic-kernel]` | Pre-execution function-invocation filter |
+| Inspect AI | `framelang-ai[inspect-ai]` | Deterministic contract-compliance scorer |
+| PydanticAI | `framelang-ai[pydantic-ai]` | Output validator that raises ModelRetry on contract failure |
+
+See [Agent framework integration guide](FRAMEWORKS.md) for examples and limitations. The base FrameLang package does not import these SDKs; each adapter imports its framework lazily.

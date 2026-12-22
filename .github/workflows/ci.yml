@@ -31,6 +31,36 @@ jobs:
       - name: Run offline quickstart
         run: python examples/quickstart.py
 
+  framework-adapters:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - framework: OpenAI Agents SDK
+            extra: openai-agents
+          - framework: Agno
+            extra: agno
+          - framework: LangGraph
+            extra: langgraph
+          - framework: Semantic Kernel
+            extra: semantic-kernel
+          - framework: Inspect AI
+            extra: inspect-ai
+          - framework: PydanticAI
+            extra: pydantic-ai
+    name: Framework adapters / ${{ matrix.framework }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install FrameLang and selected optional framework
+        run: python -m pip install -e ".[dev,${{ matrix.extra }}]"
+      - name: Run framework adapter tests
+        run: python -m pytest -q tests/test_framework_integrations.py tests/test_optional_framework_integrations.py
+
   build:
     runs-on: ubuntu-latest
     steps:
