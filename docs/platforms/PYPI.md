@@ -1,4 +1,4 @@
-# Publish FrameLang 0.1.3 to PyPI through GitHub Actions
+# Publish FrameLang 0.1.4 to PyPI through GitHub Actions
 
 The distribution name is `framelang-ai` and the Python import package is `framelang`. The release workflow uses PyPI Trusted Publishing (OIDC), not a long-lived API token.
 
@@ -33,12 +33,12 @@ python -m twine check dist/*
 
 The Gemini integration tests use a fake client. They do not call the live Gemini API and do not require `GEMINI_API_KEY`.
 
-## Publish 0.1.3
+## Publish 0.1.4
 
-1. Verify `pyproject.toml` declares version `0.1.3`.
+1. Verify `pyproject.toml` declares version `0.1.4`.
 2. Open https://github.com/verdic28/framelang/releases/new.
-3. Create tag `v0.1.3` targeting the commit with that package version.
-4. Set release title to `FrameLang 0.1.3` and use the release notes in `CHANGELOG.md`.
+3. Create tag `v0.1.4` targeting the commit with that package version.
+4. Set release title to `FrameLang 0.1.4` and use the release notes in `CHANGELOG.md`.
 5. Publish the release.
 6. Inspect the `Publish to PyPI` workflow. The test job, version/tag check and build/Twine job must all pass before the publishing job starts.
 7. Approve the `pypi` environment deployment if GitHub requires approval.
@@ -54,7 +54,7 @@ python -m pip install --upgrade framelang-ai
 python -c "import framelang; print(framelang.__version__)"
 ```
 
-Expected version: `0.1.3`.
+Expected version: `0.1.4`.
 
 Project page: https://pypi.org/project/framelang-ai/
 

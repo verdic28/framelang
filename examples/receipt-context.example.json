@@ -1,0 +1,19 @@
+{
+  "system_id": "invoice-agent-prod",
+  "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+  "prompt_template_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "risk_tier": "HIGH",
+  "policy_bundle": {
+    "bundle_id": "invoice-approval",
+    "version": "2026.12.1",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "engine": "opa",
+    "engine_version": "1.0.0"
+  },
+  "system_owner_id": "team-finance-ai",
+  "system_owner_contact": "mailto:finance-ai@example.com",
+  "kill_switch_ref": "runbook://invoice-agent/kill-switch",
+  "rollback_test_ref": "ci://invoice-agent/rollback-test/184",
+  "environment": "production",
+  "deployment_id": "deploy-184"
+}
