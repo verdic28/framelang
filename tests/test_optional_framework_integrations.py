@@ -80,6 +80,30 @@ def test_agno_explicit_output_validation_returns_report():
     assert report.ok is False
 
 
+def test_agno_output_guardrail_raises_output_check_error():
+    pytest.importorskip("agno")
+    from agno.exceptions import OutputCheckError
+    from agno.guardrails.base import BaseGuardrail
+    from framelang.integrations.agno import output_guardrail
+
+    guardrail = output_guardrail(_task())
+    assert isinstance(guardrail, BaseGuardrail)
+    bad_output = SimpleNamespace(content={"invoice_id": "INV-1", "total": -1})
+    with pytest.raises(OutputCheckError):
+        guardrail.check(bad_output)
+
+
+def test_agno_output_guardrail_async_check_raises_output_check_error():
+    pytest.importorskip("agno")
+    from agno.exceptions import OutputCheckError
+    from framelang.integrations.agno import output_guardrail
+
+    guardrail = output_guardrail(_task())
+    bad_output = SimpleNamespace(content={"invoice_id": "INV-1", "total": -1})
+    with pytest.raises(OutputCheckError):
+        asyncio.run(guardrail.async_check(bad_output))
+
+
 def test_semantic_kernel_filter_blocks_before_next():
     pytest.importorskip("semantic_kernel")
     from semantic_kernel.filters import FunctionInvocationContext
