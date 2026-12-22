@@ -9,7 +9,7 @@
 [![CI](https://github.com/verdic28/framelang/actions/workflows/ci.yml/badge.svg)](https://github.com/verdic28/framelang/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/CPU%20tests-149%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/CPU%20tests-156%20passing-brightgreen)](tests/)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
 
 </div>
@@ -292,7 +292,9 @@ FrameLang can turn a completed run into a portable **Validation Receipt v1**: a 
 
 - [Receipt specification and Python API](docs/VALIDATION_RECEIPTS.md)
 - [JSON Schema](docs/schemas/validation-receipt-v1.schema.json)
-- [Opik trace integration](docs/integrations/OPIK.md)
+- [Opik trace and span integration](docs/integrations/OPIK.md)
+- [Langfuse span integration](docs/integrations/LANGFUSE.md)
+- [Langfuse span integration](docs/integrations/LANGFUSE.md)
 - [DeepEval custom metric integration](docs/integrations/DEEPEVAL.md)
 
 The receipt distinguishes runtime validation (`PASS`/`FAIL`) from the policy gate (`PASS`/`FAIL`/`CONDITIONAL`). A human waiver never rewrites a failed runtime result. Missing enterprise context is reported explicitly through `completeness.release_gate_ready`; FrameLang does not invent commit, policy, ownership or approval facts. A digest is not a signature, and receipts are not regulatory compliance certificates.

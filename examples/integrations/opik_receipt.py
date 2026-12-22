@@ -1,31 +1,28 @@
-"""Attach a FrameLang receipt reference to the active Opik trace.
+"""Attach a verified FrameLang receipt reference to an active Opik trace/span.
 
-Install: pip install opik
-Call this from inside an Opik @track function or active trace context.
-The full receipt should be retained as a CI/audit artifact; only identifiers,
-verdicts and hashes are copied into Opik metadata.
+Install: pip install opik framelang-ai
+Call from inside an Opik @track function or active trace context. The complete
+receipt should be retained as a CI/audit artifact; only a compact metadata
+projection is copied into Opik.
 """
 from __future__ import annotations
 
-from framelang.receipt import ValidationReceipt
+from framelang import ValidationReceipt
+from framelang.integrations import attach_receipt_to_opik_context
 
 
 def attach_receipt_to_current_opik_trace(receipt: ValidationReceipt) -> None:
-    try:
-        from opik import opik_context
-    except ImportError as exc:  # pragma: no cover - optional integration
-        raise RuntimeError("Install the optional integration with `pip install opik`.") from exc
+    attach_receipt_to_opik_context(receipt)
 
-    payload = receipt.payload
-    opik_context.update_current_trace(
-        metadata={
-            "framelang.receipt_id": payload["receipt_id"],
-            "framelang.receipt_sha256": receipt.digest,
-            "framelang.receipt_schema_version": payload["receipt_schema_version"],
-            "framelang.gate_decision": payload["policy"]["gate_decision"],
-            "framelang.runtime_verdict": payload["execution"]["runtime_verdict"],
-            "framelang.risk_tier": payload["policy"]["risk_tier"],
-            "framelang.release_gate_ready": payload["completeness"]["release_gate_ready"],
-        },
-        tags=["framelang", "ai-validation"],
-    )
+
+if __name__ == "__main__":
+    import opik
+
+    receipt = ValidationReceipt.read("artifacts/validation-receipt.json")
+
+    @opik.track(name="review-invoice")
+    def traced_validation() -> dict[str, str]:
+        attach_receipt_to_current_opik_trace(receipt)
+        return {"status": "receipt-linked"}
+
+    traced_validation()

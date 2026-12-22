@@ -2,6 +2,17 @@
 
 All notable changes to FrameLang are documented here.
 
+## 0.1.5 — 2026-12-22
+
+Observability integrations for portable validation receipts.
+
+- Added reusable, lazily loaded integrations to attach verified receipt references to active Opik traces and spans and Langfuse v5 spans.
+- Added a compact, allow-listed metadata projection containing receipt ID/digest, schema version, system/task identifiers, runtime verdict, gate decision, risk tier and evidence-completeness flag.
+- Added privacy-focused behavior: integration helpers reject internally invalid receipts and do not copy raw prompts, raw outputs, secrets or human waiver reasons into trace metadata.
+- Updated Opik example to use both trace and span metadata; added a Langfuse v5 example and documentation.
+- Expanded CPU tests for trace/span attachment, metadata minimization, receipt tampering and integration injection.
+- Updated package and MCP server versions to 0.1.5.
+
 ## 0.1.4 — 2026-12-22
 
 Versioned validation receipts and interoperability.
