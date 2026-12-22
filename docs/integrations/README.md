@@ -137,3 +137,13 @@ If you only need repository-guided assistance, connect `verdic28/framelang` thro
 - claude.ai supports user-uploaded custom Skills on eligible plans/features; upload the skill ZIP through Claude's Skills settings.
 
 See [Claude](CLAUDE.md), [ChatGPT](CHATGPT.md), and the [security notes](../SECURITY.md).
+
+## Observability and evaluation integrations
+
+FrameLang can attach a compact, verified Validation Receipt reference to existing observability traces without copying raw prompts or outputs:
+
+- [Opik trace and span integration](OPIK.md)
+- [Langfuse v5 span integration](LANGFUSE.md)
+- [DeepEval deterministic contract metric](DEEPEVAL.md)
+
+The full receipt remains an artifact for CI/audit retention. These adapters publish only an allow-listed set of identifiers, verdicts, risk tier and hashes. They do not convert a runtime check into regulatory certification.

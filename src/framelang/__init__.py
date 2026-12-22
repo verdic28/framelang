@@ -10,7 +10,7 @@ from .validators import (
     ValidationReport, ValidatorRegistry,
 )
 
-__version__ = "0.1.4"
+__version__ = "0.1.5"
 __all__ = [
     "__version__", "parse_task", "AdapterError", "NonRetryableAdapterError", "TaskSpec", "BudgetSpec", "GenerationSpec",
     "OutputSpec", "RetrySpec", "FrameLangEngine", "RunResult", "AttemptResult",
