@@ -46,7 +46,11 @@ Agno's `BaseGuardrail` is a blocking pre-hook. Use it for contracts over agent i
 ```python
 from agno.agent import Agent
 from framelang import parse_task
-from framelang.integrations import agno_input_guardrail, agno_validate_output
+from framelang.integrations import (
+    agno_input_guardrail,
+    agno_output_guardrail,
+    agno_validate_output,
+)
 
 input_task = parse_task(open("contracts/request.fl", encoding="utf-8").read())
 output_task = parse_task(open("contracts/response.fl", encoding="utf-8").read())
@@ -54,15 +58,18 @@ output_task = parse_task(open("contracts/response.fl", encoding="utf-8").read())
 agent = Agent(
     name="Invoice agent",
     pre_hooks=[agno_input_guardrail(input_task)],
+    post_hooks=[agno_output_guardrail(output_task)],
 )
 
 result = agent.run("...")
+# The post-hook raises Agno OutputCheckError if the output contract fails.
+# Use this explicit report as well when the caller needs structured details.
 report = agno_validate_output(result, output_task)
 if not report.ok:
     raise RuntimeError("FrameLang output contract failed")
 ```
 
-Output validation is intentionally explicit. Do not rely on a generic Agno `post_hook` exception to block acceptance unless the specific Agno version and run mode guarantee fail-closed semantics. The helper returns the complete `ValidationReport`; the application decides whether to withhold, retry, or escalate the result.
+The output guardrail is an Agno `BaseGuardrail` adapted to the `post_hooks` boundary. It raises Agno's `OutputCheckError`, which the current Agno hook runner propagates rather than swallowing. Because it is recognized as a guardrail, it remains synchronous even when AgentOS runs ordinary hooks in the background. The separate `agno_validate_output` helper returns the complete `ValidationReport` when your application needs structured details. As with any post-generation check, it cannot undo external side effects that already occurred.
 
 ## LangGraph
 
