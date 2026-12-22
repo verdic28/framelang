@@ -1,4 +1,4 @@
-"""Use FrameLang deterministic validators as a DeepEval custom metric.
+""""Use FrameLang deterministic validators as a DeepEval custom metric.
 
 Install: pip install deepeval framelang-ai
 This is a deterministic contract metric, not an LLM-as-a-judge metric.
@@ -12,34 +12,33 @@ from framelang import OutputSpec, TaskSpec, ValidatorRegistry
 
 
 class FrameLangContractMetric(BaseMetric):
-    def __init__(self, task: TaskSpec, threshold: float = 1.0):
+    def __init__(self, task: TaskSpec, threshold: float | None = 1.0):
         self.task = task
         self.threshold = threshold
         self.score = 0.0
         self.success = False
         self.reason = ""
         self.error = None
+        self.verbose_logs = None
 
     @property
     def __name__(self) -> str:
         return f"FrameLangContract[{self.task.name}]"
 
-    def measure(self, test_case: LLMTestCase) -> float:
+    def measure(self, test_case: LLMTestCase, *args, **kwargs) -> float:
+        # Accept DeepEval's optional internal keyword arguments so the metric can
+        # run both directly and through evaluate()/assert_test() orchestration.
         report = ValidatorRegistry().validate(test_case.actual_output or "", self.task)
         self.score = 1.0 if report.ok else 0.0
-        self.success = self.score >= self.threshold
         self.reason = "All declared FrameLang validators passed." if report.ok else "; ".join(
             f"{issue.code}: {issue.message}" for issue in report.issues
         )
+        self.success = self.is_successful()
         return self.score
 
-    async def a_measure(self, test_case: LLMTestCase) -> float:
+    async def a_measure(self, test_case: LLMTestCase, *args, **kwargs) -> float:
         # The underlying validators are local and deterministic; no network call.
-        return self.measure(test_case)
-
-    def is_successful(self) -> bool:
-        self.success = self.error is None and self.score >= self.threshold
-        return self.success
+        return self.measure(test_case, *args, **kwargs)
 
 
 if __name__ == "__main__":
