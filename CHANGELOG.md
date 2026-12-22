@@ -1,6 +1,18 @@
-# Changelog
+## Changelog
 
 All notable changes to FrameLang are documented here.
+
+## 0.1.4 — 2026-12-22
+
+Versioned validation receipts and interoperability.
+
+- Added a portable Validation Receipt v1 with system/deployment identity, Git commit, prompt-template and output hashes, contract version, observed model IDs, per-attempt results, failure codes, latency/token metrics, risk tier, exact policy-bundle identity and gate decision.
+- Added explicit human override records with approver, reason, approval/expiry timestamps, waiver ID and optional ticket reference. Expired or not-yet-active overrides are rejected; overrides do not rewrite the runtime validation verdict.
+- Added named system owner, kill-switch and rollback-test references plus a `release_gate_ready` completeness check that reports missing evidence rather than inventing it.
+- Added canonical SHA-256 payload integrity and optional Ed25519 signing/verification via the `signing` extra.
+- Added `framelang receipt verify` CLI command, JSON Schema, tests, and Opik/DeepEval integration examples.
+- Added explicit security boundaries: caller-supplied governance metadata is shape-validated, not independently attested; a digest alone is not a signature or external anchor.
+
 
 ## 0.1.0 — 2026-12-21
 

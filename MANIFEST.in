@@ -1,7 +1,7 @@
 include README.md LICENSE CHANGELOG.md CITATION.cff SECURITY.md CONTRIBUTING.md SUPPORT.md CODE_OF_CONDUCT.md
 include pyproject.toml Dockerfile .env.example .dockerignore
 recursive-include docs *.md *.json
-recursive-include examples *.py *.fl
+recursive-include examples *.py *.fl *.json
 recursive-include benchmarks *.md *.json *.jsonl *.ipynb
 recursive-include assets *.png
 recursive-include research *.py *.md

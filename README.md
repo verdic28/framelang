@@ -9,7 +9,7 @@
 [![CI](https://github.com/verdic28/framelang/actions/workflows/ci.yml/badge.svg)](https://github.com/verdic28/framelang/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/CPU%20tests-133%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/CPU%20tests-149%20passing-brightgreen)](tests/)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
 
 </div>
@@ -284,6 +284,18 @@ FrameLang treats model output as untrusted. The static scanner can flag patterns
 The audit ledger is hash-chained and detects modified, missing interior, reordered or malformed records. It detects tail truncation only when verification is supplied an independently retained final hash. It does not sign records, encrypt content, prevent deletion, or stop an attacker from rewriting the whole file and recomputing the chain. Use one writer per ledger file and store the final hash in a separate trust domain when stronger tamper evidence is required. By default the runner records concise event summaries—not raw prompts or model outputs.
 
 One `AuditLedger` instance may be shared safely between threads. Multiple processes or separate ledger instances writing to the same path still require an external/inter-process lock.
+
+
+## Versioned validation receipts
+
+FrameLang can turn a completed run into a portable **Validation Receipt v1**: a versioned JSON evidence artifact linking the deployed system and Git commit, prompt-template hash, contract version, model and output hash, deterministic validation outcomes, runtime metrics, risk tier, exact policy-bundle identity, gate decision, human waiver metadata, system owner, kill-switch/rollback references and the audit-ledger hash. Receipts have a canonical SHA-256 payload digest and optional Ed25519 signatures.
+
+- [Receipt specification and Python API](docs/VALIDATION_RECEIPTS.md)
+- [JSON Schema](docs/schemas/validation-receipt-v1.schema.json)
+- [Opik trace integration](docs/integrations/OPIK.md)
+- [DeepEval custom metric integration](docs/integrations/DEEPEVAL.md)
+
+The receipt distinguishes runtime validation (`PASS`/`FAIL`) from the policy gate (`PASS`/`FAIL`/`CONDITIONAL`). A human waiver never rewrites a failed runtime result. Missing enterprise context is reported explicitly through `completeness.release_gate_ready`; FrameLang does not invent commit, policy, ownership or approval facts. A digest is not a signature, and receipts are not regulatory compliance certificates.
 
 ## 0.1.3 adversarial hardening
 
