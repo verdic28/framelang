@@ -33,6 +33,12 @@ mcp = ["mcp>=2.0.0,<3.0.0; python_version >= '3.11'"]
 gemini = ["google-genai>=1.0.0"]
 signing = ["cryptography>=42.0"]
 dev = ["pytest>=8.0", "build>=1.2", "twine>=5.0"]
+openai-agents = ["openai-agents>=0.3"]
+agno = ["agno>=1.0"]
+langgraph = ["langgraph>=1.0"]
+semantic-kernel = ["semantic-kernel>=1.0"]
+inspect-ai = ["inspect-ai>=0.3"]
+pydantic-ai = ["pydantic-ai>=1.0"]
 
 [project.scripts]
 framelang = "framelang.cli:main"
