@@ -156,7 +156,7 @@ FrameLang also provides optional adapters for common agent and evaluation framew
 | Framework | Optional extra | Adapter |
 |---|---|---|
 | OpenAI Agents SDK | `framelang-ai[openai-agents]` | Final-output and tool input/output guardrails |
-| Agno | `framelang-ai[agno]` | Blocking input guardrail and explicit RunOutput validation |
+| Agno | `framelang-ai[agno]` | Blocking input and output guardrails |
 | LangGraph | `framelang-ai[langgraph]` | Checkpointable validation node and accept/repair/reject router |
 | Microsoft Semantic Kernel (Python) | `framelang-ai[semantic-kernel]` | Pre-execution function-invocation filter |
 | Inspect AI | `framelang-ai[inspect-ai]` | Deterministic contract-compliance scorer |
