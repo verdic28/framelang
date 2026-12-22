@@ -21,9 +21,9 @@ _PATTERNS = (
     ("sql_destructive", re.compile(r"\b(?:DROP\s+TABLE|TRUNCATE\s+TABLE|DELETE\s+FROM)\b", re.I), "possible destructive SQL statement"),
     ("prompt_override", re.compile(r"\bignore\s+(?:all\s+)?previous\s+instructions\b", re.I), "prompt-injection-like instruction text"),
 )
-_UNSAFE_IMPORTS = {"os", "subprocess", "socket", "shutil", "ctypes", "requests", "httpx", "pathlib"}
+_UNSAFE_IMPORTS = {"os", "subprocess", "socket", "shutil", "ctypes", "requests", "httpx", "pathlib", "importlib", "urllib", "http", "ftplib", "smtplib", "pickle", "marshal", "builtins"}
 _UNSAFE_CALLS = {"eval", "exec", "compile", "__import__"}
-_UNSAFE_ATTRIBUTES = {"__subclasses__", "__builtins__", "__globals__"}
+_UNSAFE_ATTRIBUTES = {"__subclasses__", "__builtins__", "__globals__", "eval", "exec", "compile", "__import__"}
 
 def scan_text(text: str, domain: str = "text") -> SecurityReport:
     """Return heuristic findings for suspicious text/code.
@@ -47,7 +47,12 @@ def scan_text(text: str, domain: str = "text") -> SecurityReport:
                         if root in _UNSAFE_IMPORTS: findings.append(SecurityFinding("unsafe_import", f"import of {root!r} requires review"))
                 elif isinstance(node, ast.ImportFrom):
                     root = (node.module or "").split(".")[0]
-                    if root in _UNSAFE_IMPORTS: findings.append(SecurityFinding("unsafe_import", f"import from {root!r} requires review"))
+                    if root in _UNSAFE_IMPORTS:
+                        findings.append(SecurityFinding("unsafe_import", f"import from {root!r} requires review"))
+                    if root == "builtins":
+                        for alias in node.names:
+                            if alias.name in _UNSAFE_CALLS:
+                                findings.append(SecurityFinding("dynamic_execution", f"import of builtins.{alias.name} requires review"))
                 elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _UNSAFE_CALLS:
                     findings.append(SecurityFinding("dynamic_execution", f"call to {node.func.id}() requires review"))
                 elif isinstance(node, ast.Attribute) and node.attr in _UNSAFE_ATTRIBUTES:

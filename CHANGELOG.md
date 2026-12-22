@@ -26,3 +26,18 @@ Natural-language agent integrations and MCP tools.
 - Added ChatGPT, Claude, Codex and MCP setup guides plus natural-language starter prompts.
 - Added CPU tests for MCP tool logic and server registration.
 - Added a GitHub social-preview graphic and updated first-run documentation.
+
+## 0.1.2 — 2026-12-22
+
+Hardening informed by independent adversarial and Gemini integration testing.
+
+- Fixed malformed adapter return handling and permanent-versus-transient provider error retries.
+- Corrected final-attempt wall-time and aggregate-token budget stop reasons.
+- Made JSON Schema enum/const equality JSON-type-aware and added an explicit JSON nesting limit.
+- Enforced strict legacy output-envelope marker pairing and moved previous model output into JSON-framed untrusted user data.
+- Expanded SQL read-only heuristics for mutating statements, executable comments, unsafe functions, `SELECT INTO`, lexical errors and repeated semicolons.
+- Expanded Python static import/dynamic-execution checks.
+- Added an optional native Gemini adapter using the official `google-genai` SDK and CPU-only fake-client tests.
+- Added regression tests for the reproduced adversarial cases.
+
+Static checks remain heuristics, not a sandbox. Live Gemini API tests require a user-provided `GEMINI_API_KEY` and are not run in CI.

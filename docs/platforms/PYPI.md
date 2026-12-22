@@ -1,20 +1,14 @@
-# Publish FrameLang to PyPI through GitHub Actions
+# Publish FrameLang 0.1.2 to PyPI through GitHub Actions
 
-This repository builds the distribution **`framelang-ai`** (Python import: `framelang`). The current source version is `0.1.1`.
+The distribution name is `framelang-ai` and the Python import package is `framelang`. The release workflow uses PyPI Trusted Publishing (OIDC), not a long-lived API token.
 
-## 1. Check the package name
+## One-time PyPI setup
 
-PyPI names are global. Before publishing, sign in to PyPI and check whether `framelang-ai` is available. If it is already owned by someone else, do not try to claim it; choose a different distribution name and update `pyproject.toml`, the README and the workflow URL before publishing.
+1. Check whether `framelang-ai` is available and whether a pending publisher can be registered for it.
+2. Open https://pypi.org/manage/account/publishing/ while signed in.
+3. Register a GitHub Actions publisher with these values:
 
-## 2. Register the PyPI Trusted Publisher (one-time account action)
-
-For a new project, PyPI supports registering a pending Trusted Publisher before the first upload. Sign in at:
-
-https://pypi.org/manage/account/publishing/
-
-Add a GitHub Actions publisher with these exact values:
-
-| PyPI field | Value |
+| Field | Value |
 |---|---|
 | Project name | `framelang-ai` |
 | Owner | `verdic28` |
@@ -22,18 +16,14 @@ Add a GitHub Actions publisher with these exact values:
 | Workflow filename | `publish.yml` |
 | Environment name | `pypi` |
 
-The workflow uses GitHub OIDC: no PyPI API token, username or password is stored in GitHub. For additional protection, configure the GitHub environment named `pypi` with required reviewer approval and restrict deployments to the default branch.
+4. In GitHub repository settings, create the `pypi` environment. Require approval for production publishing and restrict it to the default branch.
 
-Official instructions:
-- https://docs.pypi.org/trusted-publishers/adding-a-publisher/
-- https://docs.pypi.org/trusted-publishers/using-a-publisher/
+Official guidance: [Adding a publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) and [Using a publisher](https://docs.pypi.org/trusted-publishers/using-a-publisher/).
 
-## 3. Verify the source before releasing
-
-From a clean clone:
+## Validate locally
 
 ```bash
-python -m pip install -e ".[dev,mcp]"
+python -m pip install -e ".[dev,mcp,gemini]"
 pytest -q
 framelang validate examples/quickstart.fl
 python examples/quickstart.py
@@ -41,39 +31,37 @@ python -m build
 python -m twine check dist/*
 ```
 
-GitHub Actions repeats the test and build checks for the release before publishing.
+The Gemini integration tests use a fake client. They do not call the live Gemini API and do not require `GEMINI_API_KEY`.
 
-## 4. Publish version 0.1.1
+## Publish 0.1.2
 
-After the publisher is registered and the GitHub environment is protected:
+1. Verify `pyproject.toml` declares version `0.1.2`.
+2. Open https://github.com/verdic28/framelang/releases/new.
+3. Create tag `v0.1.2` targeting the commit with that package version.
+4. Set release title to `FrameLang 0.1.2` and use the release notes in `CHANGELOG.md`.
+5. Publish the release.
+6. Inspect the `Publish to PyPI` workflow. The test job, version/tag check and build/Twine job must all pass before the publishing job starts.
+7. Approve the `pypi` environment deployment if GitHub requires approval.
 
-1. Open https://github.com/verdic28/framelang/releases/new
-2. Choose or create tag `v0.1.1` targeting the commit containing `pyproject.toml` version `0.1.1`.
-3. Set release title to `FrameLang 0.1.1`.
-4. Add release notes from `CHANGELOG.md`.
-5. Publish the GitHub release.
-6. Open the Actions tab and inspect the `Publish to PyPI` workflow. Approve the `pypi` environment deployment when GitHub requests approval.
+The workflow builds the wheel and source distribution, runs the full tests (including MCP and Gemini adapter tests), validates the distribution metadata with Twine, then publishes the exact artifacts using `pypa/gh-action-pypi-publish` and OIDC.
 
-The `.github/workflows/publish.yml` workflow builds distributions, checks them with Twine, runs tests, then uploads using `pypa/gh-action-pypi-publish` with OIDC.
+## Verify the release
 
-## 5. Verify the published release
-
-When the workflow succeeds:
+After the workflow succeeds:
 
 ```bash
 python -m pip install --upgrade framelang-ai
 python -c "import framelang; print(framelang.__version__)"
 ```
 
-Expected version: `0.1.1`.
+Expected version: `0.1.2`.
 
 Project page: https://pypi.org/project/framelang-ai/
 
-## Security notes
+## Security
 
-- Never commit a PyPI API token.
-- Do not add credentials to the workflow YAML.
-- Keep the publishing environment separate from ordinary CI.
-- Require approval for production PyPI uploads.
-- Review release contents before publishing. A published version cannot simply be overwritten; use a new version for corrections.
-- The release workflow only publishes a GitHub release event. It does not publish on every push to `main`.
+- Never commit a PyPI API token or add credentials to the workflow.
+- Use the `pypi` GitHub environment as the only production publishing trust boundary.
+- Require environment approval where possible.
+- Review the tag and release artifacts before publishing. PyPI releases should be treated as immutable; use a new package version for corrections.
+- Publishing is triggered by a GitHub `release.published` event, not by every push to `main`.

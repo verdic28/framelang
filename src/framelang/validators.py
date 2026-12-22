@@ -82,7 +82,10 @@ class JSONSchemaValidator:
         except (json.JSONDecodeError, ValueError) as exc:
             return ValidationReport(False, (ValidationIssue("invalid_json", str(exc)[:240]),))
         issues: list[ValidationIssue] = []
-        self._check(value, task.output.schema, "$", issues)
+        try:
+            self._check(value, task.output.schema, "$", issues)
+        except RecursionError:
+            issues.append(ValidationIssue("schema_nesting_too_deep", "JSON/schema nesting exceeds the validator recursion limit"))
         return ValidationReport(not issues, tuple(issues), {"schema_subset": "framelang-v1"})
 
     def _check(self, value: Any, schema: Mapping[str, Any], path: str, issues: list[ValidationIssue]) -> None:
@@ -102,9 +105,9 @@ class JSONSchemaValidator:
         if "enum" in schema:
             if not isinstance(schema["enum"], list):
                 issues.append(ValidationIssue("invalid_schema", f"enum at {path} must be an array"))
-            elif value not in schema["enum"]:
+            elif not any(_json_equal(value, candidate) for candidate in schema["enum"]):
                 issues.append(ValidationIssue("schema_enum", f"{path} is not one of the permitted enum values"))
-        if "const" in schema and value != schema["const"]:
+        if "const" in schema and not _json_equal(value, schema["const"]):
             issues.append(ValidationIssue("schema_const", f"{path} does not equal the required constant"))
         if isinstance(value, dict):
             required = schema.get("required", [])
@@ -157,28 +160,99 @@ class PythonSyntaxValidator:
             return ValidationReport(False, (ValidationIssue("python_syntax", f"{exc.msg} at line {exc.lineno}, column {exc.offset}"),))
 
 class ReadOnlySQLValidator:
-    """Static single-query guard; does not execute SQL or prove query correctness."""
+    """Conservative SQL text guard; not a dialect parser or execution sandbox."""
     name = "sql_read_only"
-    _blocked = re.compile(r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|VACUUM|PRAGMA|REINDEX|ANALYZE)\b", re.I)
+    _blocked = re.compile(
+        r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|VACUUM|PRAGMA|"
+        r"REINDEX|ANALYZE|TRUNCATE|MERGE|COPY|GRANT|REVOKE|LOAD_EXTENSION|INSTALL|UNINSTALL|"
+        r"CALL|EXEC|EXECUTE|DO)\b", re.I
+    )
+    _dangerous_functions = re.compile(
+        r"\b(LOAD_EXTENSION|PG_READ_FILE|PG_LS_DIR|LO_IMPORT|LO_EXPORT|WRITEFILE|READFILE|XP_CMDSHELL)\s*\(",
+        re.I,
+    )
+
     def validate(self, output: str, task: TaskSpec) -> ValidationReport:
         sql = output.strip()
         if not sql:
             return ValidationReport(False, (ValidationIssue("empty_sql", "SQL query is empty"),))
-        # Strip quoted strings and comments before checking keywords.
-        scrubbed = re.sub(r"--[^\n]*|/\*.*?\*/|'(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"", " ", sql, flags=re.S)
-        scrubbed = scrubbed.strip()
-        if not re.match(r"^(SELECT|WITH)\b", scrubbed, re.I):
+        scrubbed, issue = _scrub_sql_literals_and_comments(sql)
+        if issue:
+            return ValidationReport(False, (ValidationIssue("sql_lexical_error", issue),))
+        if not re.match(r"^(SELECT|WITH)\b", scrubbed.lstrip(), re.I):
             return ValidationReport(False, (ValidationIssue("sql_not_read_only", "only SELECT or WITH queries are allowed"),))
         if self._blocked.search(scrubbed):
             return ValidationReport(False, (ValidationIssue("sql_mutation_keyword", "query contains a write/administrative SQL keyword"),))
-        # Permit exactly one optional trailing semicolon. Do not use rstrip(";")
-        # here: it silently accepts malformed tails such as SELECT 1;; or SELECT 1;;; .
+        if self._dangerous_functions.search(scrubbed):
+            return ValidationReport(False, (ValidationIssue("sql_unsafe_function", "query calls a filesystem/process/network-capable SQL function"),))
+        if re.search(r"\bINTO\b", scrubbed, re.I):
+            return ValidationReport(False, (ValidationIssue("sql_select_into", "SELECT INTO can create or write objects and is not allowed"),))
+        # Permit exactly one terminal semicolon, with only whitespace after it.
         statement = scrubbed.rstrip()
-        if statement.endswith(";"):
-            statement = statement[:-1].rstrip()
-        if ";" in statement or statement.endswith(";"):
-            return ValidationReport(False, (ValidationIssue("sql_multiple_statements", "multiple statements or repeated trailing semicolons are not allowed"),))
-        return ValidationReport(True, details={"check": "static_read_only_policy"})
+        if ";" in statement:
+            if not statement.endswith(";") or statement.count(";") != 1:
+                return ValidationReport(False, (ValidationIssue("sql_multiple_statements", "multiple statements or misplaced semicolons are not allowed"),))
+        return ValidationReport(True, details={"check": "static_read_only_policy", "warning": "heuristic_only"})
+
+
+def _scrub_sql_literals_and_comments(sql: str) -> tuple[str, str | None]:
+    """Replace quoted values/comments with spaces while preserving SQL structure.
+
+    Supports common ANSI quoting plus MySQL backticks and bracket identifiers.
+    Executable MySQL comments are rejected explicitly. This is defense-in-depth,
+    not a complete SQL lexer for every dialect.
+    """
+    out: list[str] = []
+    i = 0
+    n = len(sql)
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+        if sql.startswith("/*!", i):
+            return "", "executable MySQL comments are not allowed"
+        if ch == "-" and nxt == "-":
+            i += 2
+            while i < n and sql[i] != "\n":
+                i += 1
+            out.append("\n")
+            i += 1 if i < n else 0
+            continue
+        if ch == "#":  # MySQL line comment
+            i += 1
+            while i < n and sql[i] != "\n":
+                i += 1
+            out.append("\n")
+            i += 1 if i < n else 0
+            continue
+        if ch == "/" and nxt == "*":
+            end = sql.find("*/", i + 2)
+            if end < 0:
+                return "", "unclosed SQL block comment"
+            segment = sql[i:end + 2]
+            out.append("".join("\n" if c == "\n" else " " for c in segment))
+            i = end + 2
+            continue
+        if ch in ("'", '"', "`", "["):
+            closing = "]" if ch == "[" else ch
+            i += 1
+            while i < n:
+                if sql[i] == closing:
+                    if closing != "]" and i + 1 < n and sql[i + 1] == closing:
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                if sql[i] == "\\" and closing in ("'", '"') and i + 1 < n:
+                    i += 2
+                else:
+                    i += 1
+            else:
+                return "", "unclosed SQL quoted value or identifier"
+            out.append(" ")
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out), None
 
 class StaticSecurityValidator:
     name = "security_static"
@@ -258,7 +332,50 @@ def _strict_json_loads(source: str) -> Any:
             result[key] = value
         return result
 
-    return json.loads(source, parse_constant=reject_constant, parse_float=parse_float, object_pairs_hook=unique_object)
+    _check_json_nesting(source, max_depth=256)
+    try:
+        return json.loads(source, parse_constant=reject_constant, parse_float=parse_float, object_pairs_hook=unique_object)
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds the parser recursion limit") from exc
+
+
+def _check_json_nesting(source: str, max_depth: int = 256) -> None:
+    """Bound JSON container depth before parsing to avoid recursion/stack abuse."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in source:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > max_depth:
+                raise ValueError(f"JSON nesting exceeds the maximum supported depth of {max_depth}")
+        elif char in "]}":
+            depth = max(0, depth - 1)
+
+
+def _json_equal(left: Any, right: Any) -> bool:
+    """JSON equality that does not conflate booleans with numeric 0/1."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return isinstance(left, bool) and isinstance(right, bool) and left is right
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return left == right
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, list):
+        return len(left) == len(right) and all(_json_equal(a, b) for a, b in zip(left, right))
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(_json_equal(left[k], right[k]) for k in left)
+    return left == right
 
 
 def _valid_bound(schema: Mapping[str, Any], key: str, path: str, issues: list[ValidationIssue], integer: bool):

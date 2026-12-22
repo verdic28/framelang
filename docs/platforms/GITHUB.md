@@ -13,6 +13,6 @@
 
 3. On GitHub, confirm repository visibility is Public, set the short description to `A declarative, model-agnostic runtime for verified LLM workflows`, and add topics: `llm`, `ai`, `python`, `dsl`, `verification`, `structured-output`, `model-agnostic`, `orchestration`.
 4. Enable Issues and Discussions, add a social-preview image, check the About panel, and verify the CI badge is green.
-5. Create a release tag only after a clean CI run. Suggested first tag: `v0.1.1`.
+5. Create a release tag only after a clean CI run. Suggested release tag: `v0.1.2`.
 
 If you already created a repository with a README, do not overwrite remote history blindly. Inspect the branch first, then merge/rebase or push to a fresh empty repository.

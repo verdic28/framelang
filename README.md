@@ -9,7 +9,7 @@
 [![CI](https://github.com/verdic28/framelang/actions/workflows/ci.yml/badge.svg)](https://github.com/verdic28/framelang/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/CPU%20tests-66%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/CPU%20tests-107%20passing-brightgreen)](tests/)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
 
 </div>
@@ -95,6 +95,18 @@ export FRAMELANG_API_KEY="YOUR-KEY"
 python examples/openai_compatible.py
 ```
 
+Run it against Google Gemini (requires a Gemini API key and an enabled model):
+
+```bash
+python -m pip install -e ".[gemini]"
+# Windows PowerShell: $env:GEMINI_API_KEY="YOUR-KEY"; $env:GEMINI_MODEL="YOUR-AVAILABLE-MODEL"
+export GEMINI_API_KEY="YOUR-KEY"
+export GEMINI_MODEL="YOUR-AVAILABLE-MODEL"
+python examples/gemini.py
+```
+
+See [Gemini integration and troubleshooting](docs/integrations/GEMINI.md).
+
 ---
 
 ## Why FrameLang exists
@@ -120,7 +132,7 @@ The key distinction is that **the runtime does not ask a model to grade itself**
 
 ## What is model-agnostic here?
 
-The core accepts any implementation of the small `ModelAdapter` contract:
+The core accepts any implementation of the small `ModelAdapter` contract. Adapters should raise `NonRetryableAdapterError` for permanent request/configuration failures (such as invalid credentials or unknown model IDs) and `AdapterError` for transient failures (such as rate limits, network timeouts and provider 5xx responses); permanent failures stop the repair loop immediately:
 
 ```python
 from framelang.adapters import GenerationRequest, GenerationResponse
@@ -148,9 +160,10 @@ Built-in adapters:
 | `CallableAdapter` | Any Python callable / custom SDK | Fastest integration path |
 | `OpenAICompatibleAdapter` | OpenAI-compatible chat endpoints | Endpoint and supported request fields vary by vendor |
 | `OllamaAdapter` | Local Ollama models | Calls native `/api/chat` |
+| `GeminiAdapter` | Google Gemini API | Optional `google-genai` SDK via `.[gemini]`; preserves usage metadata and separates permanent from transient API errors |
 | `TransformersAdapter` | Pre-loaded Hugging Face causal LMs | Optional `torch` / `transformers` extra; you own model loading and hardware configuration; accepts caller-supplied generation kwargs and a logits-processor factory |
 
-A custom adapter can wrap hosted APIs, vLLM, llama.cpp, TGI, Anthropic, Gemini, cloud platforms, or a private inference service, provided it can map the request contract to that provider and return text. For non-chat models or multimodal inputs, implement an adapter that performs the required modality conversion. Provider controls are not uniform: for example, the current Transformers adapter does not implement string stop-sequence matching or hard generation timeouts, while HTTP adapters pass request timeouts to the transport. **“Model-agnostic” means pluggable through an explicit adapter—not that every AI architecture speaks the same protocol out of the box.**
+A custom adapter can wrap hosted APIs, vLLM, llama.cpp, TGI, Anthropic, cloud platforms, or a private inference service, provided it can map the request contract to that provider and return text. For non-chat models or multimodal inputs, implement an adapter that performs the required modality conversion. Provider controls are not uniform: for example, the current Transformers adapter does not implement string stop-sequence matching or hard generation timeouts, while HTTP adapters pass request timeouts to the transport. **“Model-agnostic” means pluggable through an explicit adapter—not that every AI architecture speaks the same protocol out of the box.**
 
 For a compatible marker-based Transformers model, the optional Qwen-style soft landing is attached through a per-generation factory:
 
@@ -167,7 +180,7 @@ adapter = TransformersAdapter(
 
 Create a fresh processor per generation. It only governs visible marker-delimited tokens; the provider/model may use different reasoning semantics.
 
-The core does not import PyTorch, Transformers, OpenAI, Anthropic, Google, or Ollama SDKs. The base package has no third-party runtime dependencies.
+The core does not import PyTorch, Transformers, Google, OpenAI, Anthropic, or Ollama SDKs. The base package has no third-party runtime dependencies; provider SDKs are optional extras.
 
 ## The FrameLang language
 
@@ -223,7 +236,7 @@ See [`docs/LANGUAGE_SPEC.md`](docs/LANGUAGE_SPEC.md) for grammar, field definiti
 
 ## The v10.0 → v10.1 research result
 
-The repository preserves the source scripts and raw artifacts you supplied in `research/originals/` and `benchmarks/results/`. The v10.1 report is an **historical prototype audit**, not a benchmark run of the new `0.1.1` package. It reports one Qwen3-8B setup, 12 tasks across five domains, FP16 sharded across two Kaggle T4 GPUs:
+The repository preserves the source scripts and raw artifacts you supplied in `research/originals/` and `benchmarks/results/`. The v10.1 report is an **historical prototype audit**, not a benchmark run of the new `0.1.2` package. It reports one Qwen3-8B setup, 12 tasks across five domains, FP16 sharded across two Kaggle T4 GPUs:
 
 ![FrameLang v10.1 progression audit](assets/v10_1_progression.png)
 
@@ -262,7 +275,7 @@ It cannot universally guarantee:
 - a cap on *private reasoning tokens* across models with different internal reasoning implementations;
 - zero hallucinations, formal correctness or complete security.
 
-The generic `max_output_tokens` is a request-level completion budget. The runtime requests no more than the remaining aggregate token budget, but providers may ignore or approximate it. It is not a universal internal-thought budget. This release includes an optional tokenizer-aware `SoftThinkBudget` for compatible Transformers models that emit visible opening and closing markers such as `<think>` and `</think>`. It counts generated tokens after the opening marker and steers decoding toward the close marker after the configured limit; it is a no-op when the opening marker is absent. Create a fresh instance per generation. It cannot limit private reasoning that an API does not expose, and it is not a generic mechanism for every model family or provider. Provider-native decoding controls must be handled by the corresponding adapter.
+The generic `max_output_tokens` is a request-level generation budget. Provider-reported reasoning/thinking token usage is included in the Gemini adapter's aggregate output-token accounting when the API exposes it. The runtime requests no more than the remaining aggregate token budget, but providers may ignore or approximate it. It is not a universal internal-thought budget. This release includes an optional tokenizer-aware `SoftThinkBudget` for compatible Transformers models that emit visible opening and closing markers such as `<think>` and `</think>`. It counts generated tokens after the opening marker and steers decoding toward the close marker after the configured limit; it is a no-op when the opening marker is absent. Create a fresh instance per generation. It cannot limit private reasoning that an API does not expose, and it is not a generic mechanism for every model family or provider. Provider-native decoding controls must be handled by the corresponding adapter.
 
 ## Security model
 

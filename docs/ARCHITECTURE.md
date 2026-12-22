@@ -63,3 +63,10 @@ Use independent, deterministic logic and test validators against both valid and 
 ## Failure semantics
 
 Adapter errors, extraction errors, unknown validator names and invariant violations fail closed for the current attempt. Errors are included in `RunResult.validation` with a stable code. The runner returns the final candidate and diagnostics even when the task fails. Applications must check `result.passed` before using the output.
+
+
+## Provider error classification
+
+Adapters should distinguish permanent failures from transient failures. Raise `NonRetryableAdapterError` for a request that will not succeed unchanged (for example, an invalid model identifier, malformed request or rejected credentials). Raise `AdapterError` for failures that may succeed on a subsequent attempt (for example, rate limits, transport timeouts and provider server errors). `FrameLangEngine` stops immediately after a `NonRetryableAdapterError`; retryable errors consume the configured attempt budget. Provider-specific `Retry-After` and exponential backoff may be implemented in adapters or a future retry policy.
+
+The optional `GeminiAdapter` uses the official `google-genai` SDK. It reports usage metadata when available, includes provider-reported thinking tokens in aggregate output-budget accounting, filters thought-marked content parts from the returned candidate text, and treats explicit `MAX_TOKENS` finishes as incomplete generations. CI tests it with fake clients; live Gemini API calls are never part of the default test suite.

@@ -5,7 +5,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Mapping
 from .adapters.base import GenerationRequest, GenerationResponse, ModelAdapter
-from .errors import AdapterError, ValidationConfigurationError
+from .errors import AdapterError, NonRetryableAdapterError, ValidationConfigurationError
 from .ledger import AuditLedger
 from .models import TaskSpec
 from .prompts import build_system_prompt, build_user_prompt, extract_output
@@ -95,8 +95,8 @@ class FrameLangEngine:
             remaining_wall = task.budget.max_wall_seconds - elapsed
             remaining_tokens = task.budget.max_total_output_tokens - total_tokens
             request = GenerationRequest(
-                system_prompt=build_system_prompt(task, number, failure_feedback, previous),
-                user_prompt=build_user_prompt(task, user_input, number),
+                system_prompt=build_system_prompt(task, number, failure_feedback),
+                user_prompt=build_user_prompt(task, user_input, number, previous),
                 max_output_tokens=min(task.budget.max_output_tokens, remaining_tokens),
                 temperature=task.generation.temperature,
                 top_p=task.generation.top_p,
@@ -107,10 +107,12 @@ class FrameLangEngine:
             )
             response: GenerationResponse | None = None
             adapter_error: str | None = None
+            fatal_adapter_error = False
             try:
-                response = self.adapter.generate(request)
-                if not isinstance(response, GenerationResponse):
+                raw_response = self.adapter.generate(request)
+                if not isinstance(raw_response, GenerationResponse):
                     raise AdapterError("adapter.generate must return GenerationResponse")
+                response = raw_response
                 if not isinstance(response.text, str):
                     raise AdapterError("adapter response text must be a string")
                 if len(response.text.encode("utf-8")) > 4 * 1024 * 1024:
@@ -127,6 +129,8 @@ class FrameLangEngine:
                 else:
                     last_output = extraction.text
                     last_report = self.validators.validate(last_output, task)
+                if _is_truncation_finish_reason(response.finish_reason):
+                    last_report = _append_issue(last_report, ValidationIssue("incomplete_generation", f"provider stopped generation because the output limit was reached ({response.finish_reason})"))
                 if used_tokens > task.budget.max_output_tokens:
                     last_report = _append_issue(last_report, ValidationIssue("per_call_token_budget_exceeded", f"adapter reported {used_tokens} output tokens, over the requested per-call cap of {task.budget.max_output_tokens}"))
                 if total_tokens > task.budget.max_total_output_tokens:
@@ -137,6 +141,7 @@ class FrameLangEngine:
                     stop_reason = "validated"
             except Exception as exc:
                 adapter_error = f"{type(exc).__name__}: {exc}"
+                fatal_adapter_error = isinstance(exc, NonRetryableAdapterError)
                 last_output = ""
                 last_report = ValidationReport(False, (ValidationIssue("adapter_error", adapter_error[:task.budget.max_feedback_chars]),))
                 used_tokens = 0
@@ -157,6 +162,16 @@ class FrameLangEngine:
                 self.ledger.append("generation_attempt", task.name, concise, "PASS" if last_report.ok else "FAIL", number)
             if last_report.ok:
                 stop_reason = "validated"
+                break
+            issue_codes = {issue.code for issue in last_report.issues}
+            if fatal_adapter_error:
+                stop_reason = "non_retryable_adapter_error"
+                break
+            if "wall_time_budget_exceeded" in issue_codes:
+                stop_reason = "wall_time_budget_exhausted"
+                break
+            if "total_token_budget_exceeded" in issue_codes:
+                stop_reason = "total_output_token_budget_exhausted"
                 break
             stop_reason = "max_attempts_reached"
         elapsed = time.perf_counter() - started
@@ -183,3 +198,10 @@ def _format_issues(issues: tuple[ValidationIssue, ...], limit: int) -> str:
 
 def _append_issue(report: ValidationReport, issue: ValidationIssue) -> ValidationReport:
     return ValidationReport(False, (*report.issues, issue), report.details)
+
+
+def _is_truncation_finish_reason(reason: str | None) -> bool:
+    if not isinstance(reason, str):
+        return False
+    normalized = reason.strip().lower().replace("-", "_").replace(" ", "_")
+    return normalized in {"max_tokens", "max_output_tokens", "length", "token_limit", "finish_reason_max_tokens"}

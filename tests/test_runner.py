@@ -90,3 +90,11 @@ def test_duplicate_output_markers_fail_closed():
     task = parse_task('task "x" {request = "do"; output {begin_marker = "BEGIN"; end_marker = "END"}}')
     result = extract_output("BEGIN a BEGIN b END", task)
     assert not result.ok and "exactly one" in (result.issue or "")
+
+
+def test_provider_max_tokens_finish_reason_never_accepts_even_parseable_candidate():
+    adapter = CallableAdapter(lambda req: GenerationResponse("{\"ok\":true}", output_tokens=2, finish_reason="MAX_TOKENS"))
+    task = parse_task('task "truncated" {request = "json"; output {format = "json"}; budget {max_attempts = 1}}')
+    result = FrameLangEngine(adapter).run(task)
+    assert not result.passed
+    assert "incomplete_generation" in {issue.code for issue in result.validation.issues}

@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Mapping
 from .base import GenerationRequest, GenerationResponse
-from ..errors import AdapterError
+from ..errors import AdapterError, NonRetryableAdapterError
 
 _MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
@@ -91,7 +91,10 @@ class OpenAICompatibleAdapter:
                 detail = exc.read(2048).decode("utf-8", "replace")
             except Exception:
                 detail = "<response unavailable>"
-            raise AdapterError(f"HTTP {exc.code} from compatible endpoint: {detail[:500]}") from exc
+            message = f"HTTP {exc.code} from compatible endpoint: {detail[:500]}"
+            if exc.code in {400, 401, 403, 404, 405, 413, 415, 422}:
+                raise NonRetryableAdapterError(message) from exc
+            raise AdapterError(message) from exc
         except urllib.error.URLError as exc:
             raise AdapterError(f"could not reach compatible endpoint: {exc.reason}") from exc
         except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:

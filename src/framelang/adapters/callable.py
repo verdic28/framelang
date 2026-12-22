@@ -20,6 +20,8 @@ class CallableAdapter:
     def generate(self, request: GenerationRequest) -> GenerationResponse:
         try:
             result = self._function(request)
+        except AdapterError:
+            raise
         except Exception as exc:
             raise AdapterError(f"callable adapter failed: {type(exc).__name__}: {exc}") from exc
         if isinstance(result, GenerationResponse):

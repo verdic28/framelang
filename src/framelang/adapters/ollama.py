@@ -5,7 +5,7 @@ import time
 import urllib.error
 import urllib.request
 from .base import GenerationRequest, GenerationResponse
-from ..errors import AdapterError
+from ..errors import AdapterError, NonRetryableAdapterError
 
 class OllamaAdapter:
     def __init__(self, host: str = "http://localhost:11434", model: str = "qwen3:1.7b", timeout_seconds: float = 120.0):
@@ -70,7 +70,10 @@ class OllamaAdapter:
             raise
         except urllib.error.HTTPError as exc:
             detail = exc.read(2048).decode("utf-8", "replace")
-            raise AdapterError(f"Ollama HTTP {exc.code}: {detail[:500]}") from exc
+            message = f"Ollama HTTP {exc.code}: {detail[:500]}"
+            if exc.code in {400, 401, 403, 404, 405, 413, 415, 422}:
+                raise NonRetryableAdapterError(message) from exc
+            raise AdapterError(message) from exc
         except urllib.error.URLError as exc:
             raise AdapterError(f"could not reach Ollama at {self.host}: {exc.reason}") from exc
         except (ValueError, TypeError) as exc:

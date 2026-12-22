@@ -57,3 +57,17 @@ jobs:
         run: |
           python -c "from framelang.mcp_server import build_server; server = build_server(); assert server is not None"
           framelang-mcp --help
+
+  gemini-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the official Gemini SDK extra
+        run: python -m pip install -e ".[dev,gemini]"
+      - name: Run Gemini adapter fake-client tests (no API key required)
+        run: python -m pytest -q tests/test_gemini_adapter.py
+      - name: Verify official SDK import
+        run: python -c "from google import genai; from google.genai import types; assert genai and types.GenerateContentConfig"

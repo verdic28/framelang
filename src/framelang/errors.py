@@ -17,3 +17,12 @@ class ValidationConfigurationError(FrameLangError, ValueError):
 
 class LedgerIntegrityError(FrameLangError, RuntimeError):
     """An existing audit ledger is malformed or its hash chain is broken."""
+
+
+class NonRetryableAdapterError(AdapterError):
+    """A permanent provider/configuration error that should not be retried.
+
+    Examples include invalid model identifiers, malformed requests, and rejected
+    credentials. Transient network failures, rate limits and server errors should
+    continue to use :class:`AdapterError`.
+    """
