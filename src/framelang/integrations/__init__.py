@@ -12,7 +12,7 @@ from .receipts import (
 )
 
 from ._frameworks import FrameLangContractViolation
-from .agno import input_guardrail as agno_input_guardrail, validate_output as agno_validate_output
+from .agno import input_guardrail as agno_input_guardrail, output_guardrail as agno_output_guardrail, validate_output as agno_validate_output
 from .inspect_ai import contract_scorer as inspect_ai_contract_scorer
 from .langgraph import contract_node as langgraph_contract_node, validation_router as langgraph_validation_router
 from .openai_agents import (
@@ -35,6 +35,7 @@ __all__ = [
     "openai_agents_tool_input_guardrail",
     "openai_agents_tool_output_guardrail",
     "agno_input_guardrail",
+    "agno_output_guardrail",
     "agno_validate_output",
     "langgraph_contract_node",
     "langgraph_validation_router",
