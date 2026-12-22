@@ -341,3 +341,8 @@ If FrameLang helps your workflow, starring the repository is appreciated—but r
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
+
+
+## Agent framework integrations
+
+Use the same FrameLang contract inside existing agent runtimes. Optional adapters are available for [OpenAI Agents SDK](docs/integrations/FRAMEWORKS.md#openai-agents-sdk), [Agno](docs/integrations/FRAMEWORKS.md#agno), [LangGraph](docs/integrations/FRAMEWORKS.md#langgraph), [Microsoft Semantic Kernel](docs/integrations/FRAMEWORKS.md#microsoft-semantic-kernel-python), [Inspect AI](docs/integrations/FRAMEWORKS.md#inspect-ai), and [PydanticAI](docs/integrations/FRAMEWORKS.md#pydanticai). Install only the extra for the framework you use; none is required by the core package.
