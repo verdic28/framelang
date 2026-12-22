@@ -171,9 +171,13 @@ class ReadOnlySQLValidator:
             return ValidationReport(False, (ValidationIssue("sql_not_read_only", "only SELECT or WITH queries are allowed"),))
         if self._blocked.search(scrubbed):
             return ValidationReport(False, (ValidationIssue("sql_mutation_keyword", "query contains a write/administrative SQL keyword"),))
-        # Permit one optional trailing semicolon, reject multiple statements.
-        if ";" in scrubbed.rstrip().rstrip(";"):
-            return ValidationReport(False, (ValidationIssue("sql_multiple_statements", "multiple SQL statements are not allowed"),))
+        # Permit exactly one optional trailing semicolon. Do not use rstrip(";")
+        # here: it silently accepts malformed tails such as SELECT 1;; or SELECT 1;;; .
+        statement = scrubbed.rstrip()
+        if statement.endswith(";"):
+            statement = statement[:-1].rstrip()
+        if ";" in statement or statement.endswith(";"):
+            return ValidationReport(False, (ValidationIssue("sql_multiple_statements", "multiple statements or repeated trailing semicolons are not allowed"),))
         return ValidationReport(True, details={"check": "static_read_only_policy"})
 
 class StaticSecurityValidator:
