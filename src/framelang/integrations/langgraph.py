@@ -36,8 +36,10 @@ def contract_node(
             "ok": report.ok,
             "task_name": task.name,
             "contract_version": task.version,
-            "issues": [{"code": i.code, "message": i.message} for i in report.issues],
-            "details": dict(report.details),
+            "issues": [
+                {"code": i.code[:128], "message": i.message[:500]}
+                for i in report.issues[:32]
+            ],
         }
         return {
             report_key: serialized,
