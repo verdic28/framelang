@@ -1,10 +1,4 @@
-"""Agno guardrail and explicit output-validation helpers.
-
-Agno BaseGuardrail is a blocking input pre-hook. Output validation is exposed
-as an explicit post-run operation rather than advertised as a blocking
-post-hook, because generic post-hook exception handling is not a guaranteed
-fail-closed output gate in all run modes.
-"""
+"""Agno input/output guardrails and validation helpers."""
 from __future__ import annotations
 
 from typing import Any
@@ -40,12 +34,56 @@ def input_guardrail(
                 candidate = getattr(run_input, "input_content", run_input)
             report = validate_candidate(candidate, task, validators)
             if not report.ok:
-                raise InputCheckError(format_validation_issues(report))
+                raise InputCheckError(
+                    format_validation_issues(report),
+                    additional_data=report_metadata(report, task, "agno"),
+                )
 
         async def async_check(self, run_input: Any) -> None:
             self.check(run_input)
 
     return FrameLangInputGuardrail()
+
+
+def output_guardrail(
+    task: TaskSpec,
+    *,
+    validators: ValidatorRegistry | None = None,
+    name: str | None = None,
+) -> Any:
+    """Return an Agno BaseGuardrail suitable for Agent(post_hooks=[...]).
+
+    Agno normalizes BaseGuardrail instances in post_hooks to their check /
+    async_check methods and propagates OutputCheckError. It also keeps
+    guardrails synchronous when AgentOS runs ordinary hooks in the background.
+    This makes the FrameLang output contract a blocking acceptance gate.
+    """
+    try:
+        from agno.exceptions import OutputCheckError
+        from agno.guardrails.base import BaseGuardrail
+    except ImportError as exc:  # pragma: no cover - optional SDK
+        raise RuntimeError("Install with pip install 'framelang-ai[agno]'") from exc
+
+    class FrameLangOutputGuardrail(BaseGuardrail):
+        def __init__(self) -> None:
+            self.name = name or f"framelang:{task.name}:output"
+
+        # Agno's post-hook argument set contains run_output. The shared
+        # BaseGuardrail protocol is reused here at the same hook boundary.
+        def check(self, run_output: Any) -> None:
+            if run_output is None or not hasattr(run_output, "content"):
+                raise TypeError("run_output must expose Agno RunOutput.content")
+            report = validate_candidate(run_output.content, task, validators)
+            if not report.ok:
+                raise OutputCheckError(
+                    format_validation_issues(report),
+                    additional_data=report_metadata(report, task, "agno"),
+                )
+
+        async def async_check(self, run_output: Any) -> None:
+            self.check(run_output)
+
+    return FrameLangOutputGuardrail()
 
 
 def validate_output(
@@ -54,7 +92,7 @@ def validate_output(
     *,
     validators: ValidatorRegistry | None = None,
 ) -> ValidationReport:
-    """Explicitly validate Agno RunOutput.content after Agent.run() or arun()."""
+    """Return the full validation report for Agno RunOutput.content."""
     if run_output is None or not hasattr(run_output, "content"):
         raise TypeError("run_output must expose Agno RunOutput.content")
     return validate_candidate(run_output.content, task, validators)
