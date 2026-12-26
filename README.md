@@ -304,6 +304,19 @@ The receipt distinguishes runtime validation (`PASS`/`FAIL`) from the policy gat
 
 This release incorporates 11 additional edge-case fixes based on a second independent audit: ANSI SQL backslash-quote handling, thread-safe single-instance ledger appends, zero-token usage fallback, API-key redaction in compatible-provider errors, Ollama truncation propagation, bounded DSL recursion/number parsing, conflicting budget declaration rejection, UTF-8 BOM extraction, non-retryable provider configuration/safety errors, per-call Gemini transport timeouts for adapter-managed clients, and negative provider-token normalization. See [`docs/audits/SECOND_ADVERSARIAL_AUDIT_0_1_2.md`](docs/audits/SECOND_ADVERSARIAL_AUDIT_0_1_2.md) for provenance, local verification, limitations and the distinction between reported live Gemini results and checks reproduced here.
 
+## MCP tool safety annotations
+
+FrameLang's MCP tools publish explicit behavior hints for host clients:
+
+| Tool | Read-only | Destructive | Idempotent | Open world |
+|---|---:|---:|---:|---:|
+| `framelang_validate_contract` | Yes | No | Yes | No |
+| `framelang_validate_output` | Yes | No | Yes | No |
+| `framelang_model_status` | Yes | No | Yes | No |
+| `framelang_run` | No | No | No | Yes |
+
+The first three tools perform local parsing, validation or configuration inspection without changing state or contacting an external service. `framelang_run` calls the operator-configured model provider, so it is marked non-read-only and open-world; provider usage may incur cost and responses are not guaranteed to repeat. It is non-destructive because it does not modify external data.
+
 ## Repository map
 
 ```text
