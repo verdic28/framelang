@@ -87,10 +87,12 @@ def test_mcp_server_registers_descriptive_tools_without_starting_transport(monke
             self.args = args
             self.kwargs = kwargs
             self.tools = {}
+            self.tool_annotations = {}
 
-        def tool(self):
+        def tool(self, *, annotations=None):
             def register(function):
                 self.tools[function.__name__] = function
+                self.tool_annotations[function.__name__] = annotations
                 return function
             return register
 
@@ -113,6 +115,14 @@ def test_mcp_server_registers_descriptive_tools_without_starting_transport(monke
         "framelang_run",
     }
     assert server.tools["framelang_validate_contract"](CONTRACT)["valid"] is True
+    read_only = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
+    external_call = {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}
+    assert server.tool_annotations == {
+        "framelang_validate_contract": read_only,
+        "framelang_validate_output": read_only,
+        "framelang_model_status": read_only,
+        "framelang_run": external_call,
+    }
 
 
 def test_model_status_strips_url_userinfo_query_and_fragment(monkeypatch):
