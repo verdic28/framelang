@@ -10,6 +10,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tests](https://img.shields.io/badge/CPU%20tests-156%20passing-brightgreen)](tests/)
+[![M8ven Score](https://m8ven.ai/badge/mcp/verdic28-framelang-6qqh89?v=7d0f313f88049d63ebe1e21804e3279f)](https://m8ven.ai/mcp/verdic28-framelang-6qqh89?s=readme)
 [![Status](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
 
 </div>
